@@ -1,0 +1,61 @@
+/* Theme: Dark Purple */
+:root.theme-dark-purple {
+    /* Primary Colors */
+    --color-dark-bg: #1a0f2e;
+    --color-light-bg: #2d1b4e;
+    --color-cyan-accent: #b084cc;
+    --color-cyan-dark: #9370a8;
+    --color-red-accent: #ff6b9d;
+    
+    /* Text Colors */
+    --color-text-light: #ddc9e0;
+    --color-text-muted: #b19cc9;
+    --color-terminal-green: #a8e6b8;
+    
+    /* Component Backgrounds */
+    --color-card-header: #2a1847;
+    --color-card-body: #2a1847;
+    --color-card-footer: #1f1336;
+    --color-border-dark: #3d2962;
+    
+    /* Transparent Colors */
+    --color-cyan-transparent: rgba(176, 132, 204, 0.2);
+    --color-cyan-subtle: rgba(176, 132, 204, 0.1);
+    --color-green-transparent: rgba(168, 230, 184, 0.15);
+}
+
+body.theme-dark-purple {
+    background: linear-gradient(135deg, #1a0f2e 0%, #2d1b4e 100%);
+    color: var(--color-text-light);
+}
+
+.theme-dark-purple .card {
+    background-color: var(--color-card-body);
+    border-color: var(--color-border-dark);
+    border-width: 1px;
+}
+
+.theme-dark-purple .card-header {
+    background-color: var(--color-card-header);
+    border-color: var(--color-border-dark);
+}
+
+.theme-dark-purple .card-body {
+    background-color: var(--color-card-body);
+}
+
+.theme-dark-purple .card-footer {
+    background-color: var(--color-card-footer);
+    border-color: var(--color-border-dark);
+}
+
+.theme-dark-purple .card:hover {
+    box-shadow: 0 0.75rem 2rem rgba(176, 132, 204, 0.2) !important;
+    border-color: var(--color-cyan-accent);
+}
+
+.theme-dark-purple .log-output {
+    background-color: #0f0a1a;
+    color: #a8e6b8;
+    border-color: #3d2962;
+}

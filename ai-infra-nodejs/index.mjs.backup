@@ -1,0 +1,1019 @@
+// AI Infrastructure Server - Main Orchestrator
+import express from 'express';
+import { spawn } from 'child_process';
+import fs from 'fs/promises';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import os from 'os';
+import http from 'http';
+import axios from 'axios';
+import net from 'net';
+import shortid from 'shortid';
+import { LowSync } from 'lowdb';
+import { JSONFileSync } from 'lowdb/node';
+import { RegistryService } from './services/registry.mjs';
+import { LogService } from './services/log.mjs';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+console.log(`__dirname: ${__dirname}`);
+const currentFolderName = path.basename(__dirname);
+console.log(`Current folder name: ${currentFolderName}`);
+
+// Configuration
+const CONFIG = {
+    ORCHESTRATOR_PORT: 7000,
+    SERVICES_PORT: 3000,  // Single port for registry and log services
+    WORKSPACE: 'D:\\projects\\ai-agents-workspace'
+};
+
+const app = express();
+let AGENT_WORKSPACE = CONFIG.WORKSPACE;
+const runningAgents = new Map();
+const systemLogs = [];
+const agentLogs = new Map();
+
+app.set('views', path.join(__dirname, 'views'));
+app.set('view engine', 'ejs');
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/css/bootstrap', express.static(path.join(__dirname, 'node_modules/bootstrap/dist/css')));
+app.use('/js/bootstrap', express.static(path.join(__dirname, 'node_modules/bootstrap/dist/js')));
+app.use('/fonts/bootstrap-icons', express.static(path.join(__dirname, 'node_modules/bootstrap-icons/font')));
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+
+function log(message) {
+    console.log(message);
+    systemLogs.push(`[${new Date().toLocaleTimeString()}] ${message}`);
+    if (systemLogs.length > 100) systemLogs.shift();
+}
+
+// --- Log Server Utility Functions ---
+
+function isPortAvailable(port) {
+    return new Promise((resolve, reject) => {
+        const tester = net.createServer()
+            .once('error', (err) => {
+                if (err.code === 'EADDRINUSE') {
+                    resolve(false);
+                } else {
+                    reject(err);
+                }
+            })
+            .once('listening', () => {
+                tester.once('close', () => resolve(true)).close();
+            })
+            .listen(port);
+    });
+}
+
+function getLocalIpAddress() {
+    const interfaces = os.networkInterfaces();
+    for (const name of Object.keys(interfaces)) {
+        for (const iface of interfaces[name]) {
+            if (iface.family === 'IPv4' && !iface.internal) {
+                return iface.address;
+            }
+        }
+    }
+    return '127.0.0.1';
+}
+
+class RegistryServer {
+    constructor(port = 3000) {
+        this.port = port;
+        this.app = express();
+        this.server = null;
+
+        const adapter = new JSONFileSync(path.join(__dirname, 'registry.json'));
+        this.db = new LowSync(adapter, { agents: [] });
+        this.db.read();
+        if (!this.db.data || !Array.isArray(this.db.data.agents)) {
+            this.db.data = { agents: [] };
+            this.db.write();
+        }
+
+        this.setupMiddleware();
+        this.setupEndpoints();
+        this.startCleanup();
+    }
+
+    setupMiddleware() {
+        this.app.use(express.json());
+        this.app.set('view engine', 'ejs');
+    }
+
+    startCleanup() {
+        setInterval(() => {
+            const twentySecondsAgo = Date.now() - 20000;
+            this.db.data.agents = this.db.data.agents.filter(a => a.lastHeartbeat >= twentySecondsAgo);
+            this.db.write();
+        }, 10000);
+    }
+
+    setupEndpoints() {
+        this.app.post('/register', (req, res) => {
+            const { agentType, host, port, capabilities = [] } = req.body;
+            if (!agentType || !host || !port) {
+                return res.status(400).send('Missing agentType, host, or port');
+            }
+
+            const agentId = `${agentType}-${shortid.generate()}`;
+            const agentInstance = {
+                agentId, agentType, host, port, capabilities,
+                status: 'READY', currentLoad: 0, lastHeartbeat: Date.now()
+            };
+
+            this.db.data.agents.push(agentInstance);
+            this.db.write();
+            log(`[REGISTRY] ✅ Registered Agent: ${agentId}`);
+            res.status(201).json({ agentId, message: 'Agent registered successfully' });
+        });
+
+        this.app.post('/deregister', (req, res) => {
+            const { agentId } = req.body;
+            this.db.data.agents = this.db.data.agents.filter(a => a.agentId !== agentId);
+            this.db.write();
+            log(`[REGISTRY] ❌ Deregistered Agent: ${agentId}`);
+            res.status(200).send('Agent deregistered');
+        });
+
+        this.app.post('/heartbeat', (req, res) => {
+            const { agentId, currentLoad, status } = req.body;
+            const agent = this.db.data.agents.find(a => a.agentId === agentId);
+
+            if (agent) {
+                if (currentLoad !== undefined) agent.currentLoad = currentLoad;
+                if (status !== undefined) agent.status = status;
+                agent.lastHeartbeat = Date.now();
+                this.db.write();
+                res.status(200).send('Heartbeat and status updated');
+            } else {
+                res.status(404).send('Agent not found, please re-register');
+            }
+        });
+
+        this.app.get('/discover/one', (req, res) => {
+            const { type, capability } = req.query;
+            let agents = this.db.data.agents.filter(a => a.status === 'READY' || a.status === 'UP');
+            if (type) agents = agents.filter(a => a.agentType === type.toUpperCase());
+            if (capability) agents = agents.filter(a => a.capabilities.includes(capability));
+            agents.sort((a, b) => a.currentLoad - b.currentLoad);
+            const bestAgent = agents[0] || null;
+
+            if (bestAgent) {
+                res.status(200).json(bestAgent);
+            } else {
+                res.status(404).send('No suitable agents found.');
+            }
+        });
+
+        this.app.get('/discover/all', (req, res) => {
+            res.status(200).json(this.db.data.agents);
+        });
+
+        this.app.get('/agents/:agentId', (req, res) => {
+            const agent = this.db.data.agents.find(a => a.agentId === req.params.agentId);
+            if (agent) {
+                if (agent.lastHeartbeat >= (Date.now() - 20000)) {
+                    res.status(200).json(agent);
+                } else {
+                    res.status(404).send('Agent is offline/inactive');
+                }
+            } else {
+                res.status(404).send('Agent instance not found');
+            }
+        });
+
+        this.app.get('/health', (req, res) => {
+            res.status(200).json({
+                status: 'ok',
+                uiUrl: `http://localhost:${this.port}/ui`
+            });
+        });
+
+        this.app.get('/ui', (req, res) => {
+            res.type('text/html');
+            res.send(this.generateDashboard());
+        });
+
+        this.app.use((req, res) => {
+            res.status(404).json({ error: 'Endpoint not found' });
+        });
+    }
+
+    generateDashboard() {
+        const agents = this.db.data.agents;
+        const agentRows = agents.map(agent => `
+            <tr>
+                <td><code>${agent.agentId}</code></td>
+                <td><strong>${agent.agentType}</strong></td>
+                <td><code>${agent.host}:${agent.port}</code></td>
+                <td><span class="badge badge-success">Active</span></td>
+                <td>${agent.capabilities ? agent.capabilities.join(', ') : 'N/A'}</td>
+            </tr>
+        `).join('');
+
+        return `
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>AI Agent Registry Dashboard</title>
+                <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+                <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+                <style>
+                    body {
+                        background-color: #1a1a1a;
+                        color: #e0e0e0;
+                        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+                    }
+                    .navbar {
+                        background-color: #2d2d2d !important;
+                        border-bottom: 1px solid #404040;
+                    }
+                    .card {
+                        background-color: #2d2d2d !important;
+                        border-color: #404040 !important;
+                        color: #e0e0e0 !important;
+                    }
+                    .card-header {
+                        background-color: #333333 !important;
+                        border-bottom-color: #404040 !important;
+                    }
+                    .badge-success {
+                        background-color: #28a745 !important;
+                    }
+                    .table-dark {
+                        background-color: #2d2d2d;
+                    }
+                    .table-dark thead th {
+                        border-bottom-color: #404040;
+                        background-color: #333333;
+                    }
+                    .table-dark td {
+                        border-bottom-color: #404040;
+                    }
+                    code {
+                        background-color: #333333;
+                        color: #76d7c4;
+                        padding: 2px 6px;
+                        border-radius: 3px;
+                    }
+                    .metric-value {
+                        font-size: 1.5rem;
+                        font-weight: bold;
+                        color: #17a2b8;
+                    }
+                </style>
+            </head>
+            <body>
+                <nav class="navbar navbar-dark">
+                    <div class="container-fluid">
+                        <span class="navbar-brand mb-0 h1">
+                            <i class="bi bi-diagram-3"></i> AI Agent Registry
+                        </span>
+                    </div>
+                </nav>
+
+                <div class="container-fluid p-4">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Registry Status</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <p class="text-muted mb-1">Total Agents</p>
+                                    <div class="metric-value">${agents.length}</div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <p class="text-muted mb-1">Status</p>
+                                    <span class="badge bg-success">Active</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-list"></i> Registered Agents</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <div style="overflow-x: auto;">
+                                <table class="table table-dark table-striped table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Agent ID</th>
+                                            <th>Type</th>
+                                            <th>Address</th>
+                                            <th>Status</th>
+                                            <th>Capabilities</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${agents.length > 0 ? agentRows : '<tr><td colspan="5" class="text-center text-muted py-4">No agents registered</td></tr>'}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+            </body>
+            </html>
+        `;
+    }
+
+    async startService() {
+        return new Promise((resolve) => {
+            this.server = this.app.listen(this.port, '0.0.0.0', () => {
+                log(`[REGISTRY] ✅ Running on http://localhost:${this.port}`);
+                log(`[REGISTRY] 📊 Dashboard: http://localhost:${this.port}/ui`);
+                resolve();
+            });
+        });
+    }
+
+    async shutdown() {
+        log('[REGISTRY] 🛑 Shutting down...');
+        if (this.server) {
+            this.server.close(() => {
+                log('[REGISTRY] ✅ Stopped');
+            });
+        }
+    }
+}
+
+class LogServer {
+    constructor(basePort = LOG_SERVER_PORT, registryUrl = 'http://localhost:3000') {
+        this.basePort = basePort;
+        this.registryUrl = registryUrl;
+        this.host = getLocalIpAddress();
+        this.servicePort = null;
+        this.agentId = null;
+        this.heartbeatInterval = null;
+
+        this.app = express();
+        this.server = null;
+        this.logApp = express();
+
+        const adapter = new JSONFileSync(path.join(__dirname, 'logs.json'));
+        this.db = new LowSync(adapter, { agents: {} });
+        this.db.read();
+        if (!this.db.data) {
+            this.db.data = { agents: {} };
+            this.db.write();
+        }
+
+        this.setupMiddleware();
+        this.setupBaseEndpoints();
+        this.setupLogEndpoints();
+    }
+
+    setupMiddleware() {
+        this.logApp.use(express.json({ limit: '50mb' }));
+        this.logApp.use(express.urlencoded({ limit: '50mb', extended: true }));
+        this.logApp.set('view engine', 'ejs');
+        this.logApp.set('views', path.join(__dirname, 'views'));
+        this.logApp.use(express.static(path.join(__dirname, 'public')));
+    }
+
+    setupBaseEndpoints() {
+        this.logApp.get('/health', (req, res) => {
+            res.json({
+                status: 'READY',
+                agentId: this.agentId,
+                agentType: 'LOG-SERVER',
+                port: this.servicePort,
+                host: this.host,
+                uiUrl: `http://${this.host}:${this.servicePort}`,
+                totalAgents: Object.keys(this.db.data.agents).length,
+                totalLogs: Object.values(this.db.data.agents).reduce((sum, agent) => sum + (agent.logs ? agent.logs.length : 0), 0)
+            });
+        });
+
+        this.logApp.get('/ui', (req, res) => {
+            res.redirect('/');
+        });
+    }
+
+    setupLogEndpoints() {
+        this.logApp.get('/', (req, res) => {
+            const agentSummary = Object.keys(this.db.data.agents).map(agentName => ({
+                name: agentName,
+                logCount: this.db.data.agents[agentName].logs ? this.db.data.agents[agentName].logs.length : 0,
+                lastLog: this.db.data.agents[agentName].logs && this.db.data.agents[agentName].logs.length > 0
+                    ? this.db.data.agents[agentName].logs[this.db.data.agents[agentName].logs.length - 1].timestamp
+                    : null,
+                status: this.db.data.agents[agentName].status || 'Unknown'
+            }));
+
+            res.render('log-dashboard', {
+                agents: agentSummary,
+                totalAgents: Object.keys(this.db.data.agents).length,
+                totalLogs: Object.values(this.db.data.agents).reduce((sum, agent) => sum + (agent.logs ? agent.logs.length : 0), 0)
+            });
+        });
+
+        this.logApp.get('/agent/:agentName', (req, res) => {
+            const { agentName } = req.params;
+            const agent = this.db.data.agents[agentName];
+
+            if (!agent) {
+                return res.status(404).render('log-agent', {
+                    agentName,
+                    logs: [],
+                    error: `Agent "${agentName}" not found`
+                });
+            }
+
+            const logs = agent.logs || [];
+            const sortedLogs = [...logs].reverse();
+
+            res.render('log-agent', {
+                agentName,
+                logs: sortedLogs,
+                logCount: logs.length,
+                status: agent.status || 'Unknown'
+            });
+        });
+
+        this.logApp.get('/api/logs/:agentName', (req, res) => {
+            const { agentName } = req.params;
+            const { limit = 100, offset = 0 } = req.query;
+
+            const agent = this.db.data.agents[agentName];
+            if (!agent) {
+                return res.status(404).json({ error: `Agent "${agentName}" not found` });
+            }
+
+            const logs = agent.logs || [];
+            const totalLogs = logs.length;
+            const paginatedLogs = logs.slice(Math.max(0, totalLogs - limit - offset), totalLogs - offset).reverse();
+
+            res.json({
+                agentName,
+                totalLogs,
+                limit: parseInt(limit),
+                offset: parseInt(offset),
+                logs: paginatedLogs,
+                status: agent.status || 'Unknown',
+                lastUpdated: agent.lastUpdated || null
+            });
+        });
+
+        this.logApp.post('/api/logs/:agentName', (req, res) => {
+            const { agentName } = req.params;
+            const { message, level = 'INFO', timestamp = new Date().toISOString() } = req.body;
+
+            if (!message) {
+                return res.status(400).json({ error: 'Message is required' });
+            }
+
+            if (!this.db.data.agents[agentName]) {
+                this.db.data.agents[agentName] = {
+                    name: agentName,
+                    logs: [],
+                    status: 'Active',
+                    createdAt: new Date().toISOString(),
+                    lastUpdated: new Date().toISOString()
+                };
+            }
+
+            const logEntry = {
+                id: `${agentName}-${Date.now()}`,
+                timestamp,
+                level,
+                message,
+                receivedAt: new Date().toISOString()
+            };
+
+            this.db.data.agents[agentName].logs.push(logEntry);
+            this.db.data.agents[agentName].lastUpdated = new Date().toISOString();
+
+            if (this.db.data.agents[agentName].logs.length > 1000) {
+                this.db.data.agents[agentName].logs.shift();
+            }
+
+            this.db.write();
+
+            res.status(201).json({
+                success: true,
+                message: 'Log entry added',
+                logId: logEntry.id
+            });
+        });
+
+        this.logApp.post('/api/logs/:agentName/batch', (req, res) => {
+            const { agentName } = req.params;
+            const { logs = [] } = req.body;
+
+            if (!Array.isArray(logs) || logs.length === 0) {
+                return res.status(400).json({ error: 'Logs array is required' });
+            }
+
+            if (!this.db.data.agents[agentName]) {
+                this.db.data.agents[agentName] = {
+                    name: agentName,
+                    logs: [],
+                    status: 'Active',
+                    createdAt: new Date().toISOString(),
+                    lastUpdated: new Date().toISOString()
+                };
+            }
+
+            const addedLogs = [];
+            for (const log of logs) {
+                const { message, level = 'INFO', timestamp = new Date().toISOString() } = log;
+                if (!message) continue;
+
+                const logEntry = {
+                    id: `${agentName}-${Date.now()}-${Math.random()}`,
+                    timestamp,
+                    level,
+                    message,
+                    receivedAt: new Date().toISOString()
+                };
+
+                this.db.data.agents[agentName].logs.push(logEntry);
+                addedLogs.push(logEntry);
+            }
+
+            this.db.data.agents[agentName].lastUpdated = new Date().toISOString();
+
+            if (this.db.data.agents[agentName].logs.length > 1000) {
+                this.db.data.agents[agentName].logs = this.db.data.agents[agentName].logs.slice(-1000);
+            }
+
+            this.db.write();
+
+            res.status(201).json({
+                success: true,
+                message: `${addedLogs.length} log entries added`,
+                logsAdded: addedLogs.length,
+                logIds: addedLogs.map(l => l.id)
+            });
+        });
+
+        this.logApp.put('/api/logs/:agentName/status', (req, res) => {
+            const { agentName } = req.params;
+            const { status } = req.body;
+
+            if (!status) {
+                return res.status(400).json({ error: 'Status is required' });
+            }
+
+            if (!this.db.data.agents[agentName]) {
+                this.db.data.agents[agentName] = {
+                    name: agentName,
+                    logs: [],
+                    status,
+                    createdAt: new Date().toISOString(),
+                    lastUpdated: new Date().toISOString()
+                };
+            } else {
+                this.db.data.agents[agentName].status = status;
+                this.db.data.agents[agentName].lastUpdated = new Date().toISOString();
+            }
+
+            this.db.write();
+
+            res.json({
+                success: true,
+                message: `Agent status updated to ${status}`,
+                agentName,
+                status
+            });
+        });
+
+        this.logApp.delete('/api/logs/:agentName', (req, res) => {
+            const { agentName } = req.params;
+
+            if (!this.db.data.agents[agentName]) {
+                return res.status(404).json({ error: `Agent "${agentName}" not found` });
+            }
+
+            const logCount = this.db.data.agents[agentName].logs ? this.db.data.agents[agentName].logs.length : 0;
+            this.db.data.agents[agentName].logs = [];
+            this.db.data.agents[agentName].lastUpdated = new Date().toISOString();
+
+            this.db.write();
+
+            res.json({
+                success: true,
+                message: `Cleared ${logCount} log entries for agent "${agentName}"`,
+                agentName,
+                clearedCount: logCount
+            });
+        });
+
+        this.logApp.use((req, res) => {
+            res.status(404).json({ error: 'Endpoint not found' });
+        });
+    }
+
+    async findAvailablePort() {
+        let currentPort = this.basePort;
+        const MAX_PORT_SEARCH = 100;
+
+        for (let i = 0; i < MAX_PORT_SEARCH; i++) {
+            if (await isPortAvailable(currentPort)) {
+                return currentPort;
+            }
+            currentPort++;
+        }
+        throw new Error(`Could not find available port starting from ${this.basePort}`);
+    }
+
+    async register() {
+        try {
+            const response = await axios.post(`${this.registryUrl}/register`, {
+                agentType: 'LOG-SERVER',
+                host: this.host,
+                port: this.servicePort,
+                capabilities: ['log-aggregation', 'log-retrieval', 'log-persistence']
+            });
+            this.agentId = response.data.agentId;
+            log(`[LOG-SERVER] ✅ Registered with ID: ${this.agentId}`);
+            this.startHeartbeats();
+        } catch (error) {
+            log(`[LOG-SERVER] ❌ Registration failed: ${error.message}`);
+            setTimeout(() => this.register(), 10000);
+        }
+    }
+
+    startHeartbeats() {
+        this.heartbeatInterval = setInterval(async () => {
+            try {
+                await axios.post(`${this.registryUrl}/heartbeat`, {
+                    agentId: this.agentId,
+                    currentLoad: 0,
+                    status: 'READY'
+                });
+            } catch (error) {
+                log(`[LOG-SERVER] ⚠️ Heartbeat failed: ${error.message}`);
+            }
+        }, 10000);
+    }
+
+    async deregister() {
+        if (!this.agentId) return;
+        try {
+            await axios.post(`${this.registryUrl}/deregister`, { agentId: this.agentId });
+            log(`[LOG-SERVER] ✅ Deregistered`);
+        } catch (error) {
+            log(`[LOG-SERVER] ❌ Deregistration failed: ${error.message}`);
+        }
+    }
+
+    async startService() {
+        try {
+            this.db.read();
+            if (!this.db.data.agents) {
+                this.db.data.agents = {};
+                this.db.write();
+            }
+
+            this.servicePort = await this.findAvailablePort();
+
+            this.server = this.logApp.listen(this.servicePort, '0.0.0.0', async () => {
+                log(`[LOG-SERVER] 🔍 Running on http://${this.host}:${this.servicePort}`);
+                log(`[LOG-SERVER] 📊 Dashboard: http://${this.host}:${this.servicePort}`);
+                log(`[LOG-SERVER] 📋 API Base: http://${this.host}:${this.servicePort}/api/logs`);
+                await this.register();
+            });
+
+            this.server.on('error', (err) => {
+                log(`[LOG-SERVER] ❌ Server error: ${err.message}`);
+            });
+        } catch (error) {
+            log(`[LOG-SERVER] ❌ Failed to start: ${error.message}`);
+        }
+    }
+
+    async shutdown() {
+        log('[LOG-SERVER] 🛑 Shutting down...');
+        clearInterval(this.heartbeatInterval);
+        await this.deregister();
+        if (this.server) {
+            this.server.close(() => {
+                log('[LOG-SERVER] ✅ Stopped');
+            });
+        }
+    }
+}
+
+// --- Backend Management Functions (spawn, install, start, stop) ---
+
+async function runNpmCommand(command, cwd) {
+    log(`Running 'npm ${command}' in ${cwd}`);
+    return new Promise((resolve, reject) => {
+        const npmProcess = spawn('npm', [command], { cwd, shell: true });
+        npmProcess.stdout.on('data', (data) => log(`[${command} STDOUT]: ${data.toString().trim()}`));
+        npmProcess.stderr.on('data', (data) => console.error(`[${command} STDERR]: ${data.toString().trim()}`));
+        npmProcess.on('close', (code) => {
+            if (code === 0) {
+                resolve();
+            } else {
+                reject(new Error(`Command 'npm ${command}' failed with code ${code}`));
+            }
+        });
+    });
+}
+
+async function startAgent(agentName, agentDir) {
+    if (runningAgents.has(agentName)) {
+        return `${agentName} is already running.`;
+    }
+
+    // Initialize agent logs array
+    if (!agentLogs.has(agentName)) {
+        agentLogs.set(agentName, []);
+    }
+
+    // Use specific spawn configuration for reliable killing in Windows:
+    // We explicitly call 'cmd.exe /c npm start'
+    const agentProcess = spawn('cmd.exe', ['/c', 'npm', 'start'], {
+        cwd: agentDir,
+        // We do *not* use detached/shell true to keep process tree simple
+    });
+    
+    agentProcess.stdout.on('data', (data) => {
+        const message = data.toString().trim();
+        log(`[AGENT ${agentName}]: ${message}`);
+        // Also store in agent-specific logs
+        const agentLog = agentLogs.get(agentName) || [];
+        agentLog.push(`[${new Date().toLocaleTimeString()}] ${message}`);
+        if (agentLog.length > 100) agentLog.shift();
+        agentLogs.set(agentName, agentLog);
+    });
+    agentProcess.stderr.on('data', async (data) => {
+        const errorOutput = data.toString().trim();
+        console.error(`[AGENT ${agentName} ERROR]: ${errorOutput}`);
+        
+        if (errorOutput.includes('Cannot find module') || errorOutput.includes('MODULE_NOT_FOUND')) {
+            log(`[AGENT ${agentName}]: Missing modules detected. Attempting npm install...`);
+            await runNpmCommand('install', agentDir); 
+            log(`[AGENT ${agentName}]: Install finished. Please use the UI button to start the agent again.`);
+        }
+    });
+    
+    agentProcess.on('exit', (code) => {
+        log(`[AGENT ${agentName}]: Process exited with code ${code}`);
+        runningAgents.delete(agentName);
+    });
+
+    runningAgents.set(agentName, agentProcess);
+    return `Successfully started ${agentName} (PID: ${agentProcess.pid})`;
+}
+
+// Use taskkill for Windows environments to reliably kill the process tree
+function stopAgent(agentName) {
+    const agentProcess = runningAgents.get(agentName);
+    if (agentProcess) {
+        const pid = agentProcess.pid;
+        
+        if (os.platform() === 'win32') {
+            // Use 'taskkill' in Windows to reliably kill the process tree (/T)
+            try {
+                // We run taskkill as a separate process to terminate the target PID and its children
+                spawn('taskkill', ['/pid', pid, '/f', '/t']);
+                return `Sent termination command via taskkill for ${agentName} (PID: ${pid}).`;
+            } catch (e) {
+                console.error(`Failed to kill process tree for ${agentName} via taskkill:`, e.message);
+                runningAgents.delete(agentName);
+                return `Error stopping ${agentName}.`;
+            }
+        } else {
+            // For Linux/Mac environments (original reliable method)
+            agentProcess.kill('SIGINT'); 
+            return `Sent SIGINT to ${agentName} (PID: ${pid}). Waiting for exit...`;
+        }
+    }
+    return `${agentName} not found or not running.`;
+}
+
+// Helper function to fetch agent health and get actual UI URL
+async function fetchAgentHealthInfo(agentName) {
+    try {
+        // Try to fetch health from standard agent port
+        const ports = {
+            'ai-agent-registry-server': 3000,
+            'api-gateway-ai-agent': 3001,
+            'nlp-ai-agent': 3002,
+            'data-aggregator-ai-agent': 3003,
+            'chat-ui-app': 3004
+        };
+        
+        const port = ports[agentName];
+        if (!port) return null;
+        
+        const response = await http.get(`http://localhost:${port}/health`);
+        return new Promise((resolve) => {
+            let data = '';
+            response.on('data', chunk => data += chunk);
+            response.on('end', () => {
+                try {
+                    const json = JSON.parse(data);
+                    resolve(json.uiUrl || null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        });
+    } catch (error) {
+        return null;
+    }
+}
+
+// Helper function to determine agent UI URL based on agent name (fallback)
+function getAgentUIUrl(agentName) {
+    // Map agent names to their UI ports (for non-running agents)
+    const agentPortMap = {
+        'ai-agent-registry-server': 'http://localhost:3000/ui',
+        'api-gateway-ai-agent': 'http://localhost:3001/ui',
+        'nlp-ai-agent': 'http://localhost:3002/ui',
+        'data-aggregator-ai-agent': 'http://localhost:3003/ui',
+        'chat-ui-app': 'http://localhost:3004/ui'
+    };
+    
+    return agentPortMap[agentName] || null;
+}
+
+// --- UI Routing and Handlers ---
+
+// Route 1: Initial screen to ask for workspace path
+app.get('/', (req, res) => {
+    res.render('index', { workspacePath: AGENT_WORKSPACE, logs: systemLogs });
+});
+
+// Handles the form submission to set the workspace path
+app.post('/set-workspace', (req, res) => {
+    const rawPath = req.body.workspacePath;
+    AGENT_WORKSPACE = path.resolve(rawPath); 
+    log(`Workspace set to: ${AGENT_WORKSPACE}`);
+    res.redirect('/dashboard');
+});
+
+// Route 2: The main dashboard to control agents
+app.get('/dashboard', async (req, res) => {
+    if (!AGENT_WORKSPACE) return res.redirect('/');
+
+    let agentDetails = [];
+    try {
+        const files = await fs.readdir(AGENT_WORKSPACE, { withFileTypes: true });
+        const agentFolders = files.filter(dirent => dirent.isDirectory()).map(dirent => dirent.name);
+
+        for (const folderName of agentFolders) {
+            if(folderName.includes(currentFolderName) || folderName.startsWith('.')) continue; // Skip hidden/system folders
+            const agentDir = path.join(AGENT_WORKSPACE, folderName);
+            try {
+                const packageJsonPath = path.join(agentDir, 'package.json');
+                const packageJsonData = JSON.parse(await fs.readFile(packageJsonPath, 'utf-8'));
+                
+                const nodeModulesPath = path.join(agentDir, 'node_modules');
+                let installStatus = 'Not Installed';
+                try {
+                    await fs.access(nodeModulesPath);
+                    installStatus = 'Installed (Ready)';
+                } catch (e) {}
+
+                const status = runningAgents.has(folderName) ? 'Running' : 'Stopped';
+                
+                // Try to fetch actual UI URL from running agent's health endpoint
+                let uiUrl = null;
+                if (status === 'Running') {
+                    uiUrl = await fetchAgentHealthInfo(folderName);
+                }
+                
+                // Fall back to static mapping if agent not running or health fetch failed
+                if (!uiUrl) {
+                    uiUrl = getAgentUIUrl(folderName);
+                }
+
+                agentDetails.push({
+                    name: folderName,
+                    description: packageJsonData.description || 'N/A',
+                    version: packageJsonData.version,
+                    status: status,
+                    installStatus: installStatus,
+                    uiUrl: uiUrl
+                });
+
+            } catch (e) {
+                agentDetails.push({ name: folderName, error: 'package.json missing or invalid' });
+            }
+        }
+
+    } catch (error) {
+        log(`Error reading workspace: ${error.message}`);
+        return res.status(500).render('index', { error: 'Invalid workspace path provided or permission denied.', workspacePath: '' });
+    }
+    
+    res.render('dashboard', { agents: agentDetails, logs: systemLogs, workspace: AGENT_WORKSPACE });
+});
+
+// Route 3: Theme Reference Page
+app.get('/theme', (req, res) => {
+    res.render('theme');
+});
+
+// --- Control API Endpoints (called by UI buttons via Fetch/JS) ---
+
+// Check if ai-agent-registry-server is running
+app.get('/api/check-registry', (req, res) => {
+    const registryPort = 3000; // Registry server port
+
+    const request = http.get(`http://localhost:${registryPort}/health`, (response) => {
+        let data = '';
+        response.on('data', chunk => data += chunk);
+        response.on('end', () => {
+            try {
+                const json = JSON.parse(data);
+                console.log('Registry health response:', json);
+                res.json({ running: json.status === 'ok' });
+            } catch (e) {
+                res.json({ running: false });
+            }
+        });
+    });
+
+    request.on('error', (error) => {
+        res.json({ running: false });
+    });
+
+    request.setTimeout(2000, () => {
+        request.destroy();
+        res.json({ running: false });
+    });
+});
+
+// Get system logs
+app.get('/api/system-logs', (req, res) => {
+    res.json({ logs: systemLogs });
+});
+
+// Get agent-specific logs
+app.get('/api/agent-logs/:agentName', (req, res) => {
+    const { agentName } = req.params;
+    const logs = agentLogs.get(agentName) || [];
+    res.json({ logs });
+});
+
+app.post('/api/control/:action/:agentName', async (req, res) => {
+    const { action, agentName } = req.params;
+    const agentDir = path.join(AGENT_WORKSPACE, agentName);
+    let message = `Action ${action} for ${agentName} triggered.`;
+
+    try {
+        switch (action) {
+            case 'start':
+                message = await startAgent(agentName, agentDir);
+                break;
+            case 'stop':
+                message = stopAgent(agentName);
+                break;
+            case 'install':
+                await runNpmCommand('install', agentDir);
+                message = `${agentName} dependencies installed.`;
+                break;
+            default:
+                message = `Unknown action: ${action}`;
+        }
+        log(message);
+        res.status(200).json({ status: 'success', message });
+    } catch (error) {
+        log(`ERROR during action ${action}: ${error.message}`);
+        res.status(500).json({ status: 'error', message: error.message });
+    }
+});
+
+// Initialize and start infrastructure servers
+const registryServer = new RegistryServer(3000);
+await registryServer.startService();
+
+const logServer = new LogServer(LOG_SERVER_PORT, 'http://localhost:3000');
+await logServer.startService();
+
+app.listen(PORT, () => {
+    log(`Orchestrator Server running on http://localhost:${PORT}`);
+    log(`Open http://localhost:${PORT} in your browser to begin setup.`);
+});
+
+// Graceful shutdown
+process.on('SIGINT', async () => {
+    log('\n🛑 Shutting down all services...');
+    await registryServer.shutdown();
+    await logServer.shutdown();
+    process.exit(0);
+});
+
+process.on('SIGTERM', async () => {
+    log('\n🛑 Shutting down all services...');
+    await registryServer.shutdown();
+    await logServer.shutdown();
+    process.exit(0);
+});

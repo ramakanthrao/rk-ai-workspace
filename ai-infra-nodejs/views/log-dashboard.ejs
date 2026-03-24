@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Log Server</title>
+    <link href="/css/bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link href="/fonts/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        .navbar {
+            background-color: #2d2d2d !important;
+            border-bottom: 1px solid #404040;
+        }
+        .card {
+            background-color: #2d2d2d !important;
+            border-color: #404040 !important;
+            color: #e0e0e0 !important;
+        }
+        .card-header {
+            background-color: #333333 !important;
+            border-bottom-color: #404040 !important;
+        }
+        .badge-info {
+            background-color: #17a2b8 !important;
+        }
+        .badge-success {
+            background-color: #28a745 !important;
+        }
+        .metric-card {
+            border-radius: 8px;
+            padding: 20px;
+            background-color: #2d2d2d;
+            border: 1px solid #404040;
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #17a2b8;
+        }
+        .metric-label {
+            font-size: 0.9rem;
+            color: #999;
+            margin-top: 8px;
+        }
+        .agent-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+        .agent-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(23, 162, 184, 0.2) !important;
+        }
+        .agent-card a {
+            text-decoration: none;
+            color: inherit;
+        }
+        .text-muted-custom {
+            color: #999 !important;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-file-earmark-text"></i> AI Agent Log Server
+            </span>
+        </div>
+    </nav>
+
+    <div class="container-fluid p-4">
+        <!-- Summary Metrics -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="metric-card shadow-sm">
+                    <div><i class="bi bi-diagram-3" style="font-size: 1.5rem; color: #17a2b8;"></i></div>
+                    <div class="metric-value"><%= totalAgents %></div>
+                    <div class="metric-label">Total Agents</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="metric-card shadow-sm">
+                    <div><i class="bi bi-file-text" style="font-size: 1.5rem; color: #28a745;"></i></div>
+                    <div class="metric-value"><%= totalLogs %></div>
+                    <div class="metric-label">Total Log Entries</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="metric-card shadow-sm">
+                    <div><i class="bi bi-clock-history" style="font-size: 1.5rem; color: #ffc107;"></i></div>
+                    <div class="metric-value"><%= new Date().toLocaleTimeString() %></div>
+                    <div class="metric-label">Current Time</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agents Grid -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-list-ul"></i> Agent Logs</h5>
+            </div>
+            <div class="card-body">
+                <% if (agents.length === 0) { %>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> No agents have logged yet. Start an agent to see logs here.
+                    </div>
+                <% } else { %>
+                    <div class="row g-3">
+                        <% agents.forEach(agent => { %>
+                            <div class="col-md-6 col-lg-4">
+                                <a href="/agent/<%= agent.name %>">
+                                    <div class="card agent-card h-100 shadow-sm">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
+                                            <h6 class="mb-0"><i class="bi bi-robot"></i> <%= agent.name %></h6>
+                                            <% 
+                                                let statusColor = 'bg-warning';
+                                                let statusText = 'Unknown';
+                                                if (agent.status === 'Active' || agent.status === 'Running') {
+                                                    statusColor = 'bg-success';
+                                                    statusText = 'Active';
+                                                } else if (agent.status === 'Stopped') {
+                                                    statusColor = 'bg-danger';
+                                                    statusText = 'Stopped';
+                                                }
+                                            %>
+                                            <span class="badge <%= statusColor %>" style="font-size: 0.75rem;"><%= statusText %></span>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span class="text-muted-custom">Log Entries</span>
+                                                <span class="badge badge-info"><%= agent.logCount %></span>
+                                            </div>
+                                            <% if (agent.lastLog) { %>
+                                                <div class="mb-2">
+                                                    <small class="text-muted-custom">Last Log</small>
+                                                    <div class="text-truncate" style="font-size: 0.85rem;">
+                                                        <%= new Date(agent.lastLog).toLocaleString() %>
+                                                    </div>
+                                                </div>
+                                            <% } %>
+                                            <div class="mt-3">
+                                                <button class="btn btn-sm btn-outline-info w-100">
+                                                    <i class="bi bi-arrow-right-circle"></i> View Logs
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/bootstrap/bootstrap.bundle.min.js"></script>
+</body>
+</html>

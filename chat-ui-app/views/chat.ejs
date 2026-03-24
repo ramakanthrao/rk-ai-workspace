@@ -1,0 +1,70 @@
+<!-- views/chat.ejs -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <!-- Use Bootstrap CSS -->
+    <link rel="stylesheet" href="/css/bootstrap/bootstrap.min.css">
+    <style>
+        .chat-container { height: 600px; display: flex; flex-direction: column; }
+        .chat-messages { flex-grow: 1; overflow-y: auto; padding: 15px; background-color: #f8f9fa; }
+        .message { padding: 10px; border-radius: 15px; margin-bottom: 10px; max-width: 80%; }
+        .user-message { align-self: flex-end; background-color: #007bff; color: white; margin-left: auto; }
+        .agent-message { align-self: flex-start; background-color: #e9ecef; color: black; margin-right: auto; }
+        .quick-actions { padding: 10px 15px; border-top: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5">
+    <div class="card chat-container">
+        <div class="card-header bg-primary text-white">
+            AI Agent Aggregator Demo (Express/EJS)
+        </div>
+        <div class="chat-messages" id="chat-messages">
+            <!-- Loop through messages passed from the server -->
+            <% messages.forEach(message => { %>
+                <div class="message <%= message.type %>-message">
+                    <%= message.content %>
+                </div>
+            <% }); %>
+        </div>
+
+        <div class="quick-actions">
+            <button class="btn btn-outline-primary btn-sm" onclick="sendQuickInput('Analyze: The quick brown fox jumps over the lazy dog.')">Analyze "The quick brown fox..."</button>
+            <button class="btn btn-outline-primary btn-sm" onclick="sendQuickInput('Analyze: AI agents orchestrate tasks seamlessly.')">Analyze "AI agents orchestrate..."</button>
+        </div>
+
+        <div class="card-footer">
+            <!-- Form submits back to the /send POST route -->
+            <form action="/send" method="POST" class="d-flex">
+                <input type="text" name="userInput" id="chat-input" class="form-control me-2" placeholder="Enter text to analyze..." required>
+                <button type="submit" class="btn btn-primary">Send</button>
+                <!-- Hidden input to maintain conversation history -->
+                <input type="hidden" name="messages" id="messages-history">
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // JS to store current messages in a hidden field before form submission
+    document.addEventListener('DOMContentLoaded', () => {
+        const historyInput = document.getElementById('messages-history');
+        const messages = <%- JSON.stringify(messages) %>; // EJS injects current messages
+        historyInput.value = encodeURIComponent(JSON.stringify(messages));
+        
+        // Scroll to the bottom on load
+        const chatMessages = document.getElementById('chat-messages');
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    });
+
+    function sendQuickInput(input) {
+        document.getElementById('chat-input').value = input;
+        document.forms[0].submit(); // Submit the form
+    }
+</script>
+</body>
+</html>

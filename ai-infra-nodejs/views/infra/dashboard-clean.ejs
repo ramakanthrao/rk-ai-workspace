@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Infrastructure - Dashboard</title>
+    <link href="/css/bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/fonts/bootstrap-icons/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="/css/theme-glassmorphic.css">
+    <link rel="stylesheet" href="/css/dashboard-infra.css">
+</head>
+<body>
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="container-lg px-4">
+            <h1 class="dashboard-title">
+                <i class="bi bi-speedometer2"></i> 
+                Infrastructure Dashboard
+            </h1>
+            <p class="dashboard-subtitle">
+                <span>Workspace:</span> <code><%= workspace %></code>
+            </p>
+        </div>
+    </div>
+
+    <div class="container-lg px-4 dashboard-container">
+        <!-- Stats Row -->
+        <div class="stats-grid">
+            <div class="stat-tile">
+                <div class="stat-value" id="total-agents">0</div>
+                <div class="stat-label">Total Agents</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-value" id="running-agents">0</div>
+                <div class="stat-label">Running</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-value" id="installed-agents">0</div>
+                <div class="stat-label">Installed</div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-value" id="stopped-agents">0</div>
+                <div class="stat-label">Stopped</div>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs-container">
+            <button class="tab-button active" onclick="switchTab('agents')">
+                <i class="bi bi-robot"></i> Agents
+            </button>
+            <button class="tab-button" onclick="switchTab('registry')">
+                <i class="bi bi-book"></i> Registry
+            </button>
+            <button class="tab-button" onclick="switchTab('logs')">
+                <i class="bi bi-journal-text"></i> System Logs
+            </button>
+        </div>
+
+        <!-- Tab Content -->
+        <!-- Agents Tab -->
+        <div id="agents" class="tab-content active">
+            <div class="section-wrapper">
+                <h3 class="section-header">
+                    <i class="bi bi-robot"></i> Registered Agents
+                </h3>
+                <% if (agents && agents.length > 0) { %>
+                    <div class="cards-grid">
+                        <% agents.forEach(agent => { %>
+                            <div class="card">
+                                <div class="card-header">
+                                    <span class="card-header-title"><%= agent.name %></span>
+                                    <% if (agent.status === 'Running') { %>
+                                        <span class="badge badge-success card-status-badge">
+                                            <i class="bi bi-circle-fill"></i>
+                                        </span>
+                                    <% } else { %>
+                                        <span class="badge badge-stopped card-status-badge">
+                                            <i class="bi bi-circle"></i>
+                                        </span>
+                                    <% } %>
+                                </div>
+                                <p class="card-description"><%= agent.description %> <span class="version-text">(v<%= agent.version %>)</span></p>
+                                <p class="card-meta">
+                                    <span class="badge badge-info"><%= agent.installStatus %></span>
+                                </p>
+                                <div class="card-actions">
+                                    <button class="icon-btn btn-success" data-tooltip="Start Agent" onclick="startAgent('<%= agent.name %>')">
+                                        <i class="bi bi-play-fill"></i>
+                                    </button>
+                                    <button class="icon-btn btn-danger" data-tooltip="Stop Agent" onclick="stopAgent('<%= agent.name %>')">
+                                        <i class="bi bi-stop-fill"></i>
+                                    </button>
+                                    <button class="icon-btn btn-warning" data-tooltip="Install Agent" onclick="installAgent('<%= agent.name %>')">
+                                        <i class="bi bi-cloud-download"></i>
+                                    </button>
+                                    <% if (agent.uiUrl) { %>
+                                        <a href="<%= agent.uiUrl %>" class="icon-btn btn-info" data-tooltip="Open UI" target="_blank">
+                                            <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                    <% } %>
+                                </div>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } else { %>
+                    <p class="empty-state">No agents found in workspace.</p>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- Registry Tab -->
+        <div id="registry" class="tab-content">
+            <div class="section-wrapper">
+                <h3 class="section-header">
+                    <i class="bi bi-book"></i> Service Registry
+                </h3>
+                <% if (registry && registry.length > 0) { %>
+                    <div class="cards-grid">
+                        <% registry.forEach(service => { %>
+                            <div class="card">
+                                <div class="card-header">
+                                    <span class="card-header-title"><%= service.name %></span>
+                                    <% if (service.active) { %>
+                                        <span class="badge badge-success card-status-badge">
+                                            <i class="bi bi-circle-fill"></i>
+                                        </span>
+                                    <% } else { %>
+                                        <span class="badge badge-stopped card-status-badge">
+                                            <i class="bi bi-circle"></i>
+                                        </span>
+                                    <% } %>
+                                </div>
+                                <p class="card-description"><%= service.description || 'N/A' %></p>
+                                <p class="card-meta">
+                                    <span class="badge badge-info"><%= service.type %></span>
+                                </p>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } else { %>
+                    <p class="empty-state">No services registered.</p>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- Logs Tab -->
+        <div id="logs" class="tab-content">
+            <div class="section-wrapper">
+                <h3 class="section-header">
+                    <i class="bi bi-journal-text"></i> System Logs
+                </h3>
+                <% if (logs && logs.length > 0) { %>
+                    <div class="cards-grid">
+                        <% logs.forEach(log => { %>
+                            <div class="card">
+                                <div class="card-header">
+                                    <span class="card-header-title"><%= log.agent %></span>
+                                    <% if (log.status === 'running') { %>
+                                        <span class="badge badge-success card-status-badge">
+                                            <i class="bi bi-circle-fill"></i>
+                                        </span>
+                                    <% } else { %>
+                                        <span class="badge badge-stopped card-status-badge">
+                                            <i class="bi bi-circle"></i>
+                                        </span>
+                                    <% } %>
+                                </div>
+                                <p class="card-description"><%= log.message || 'No recent logs' %></p>
+                                <p class="card-meta">
+                                    <span class="badge badge-info"><%= log.timestamp ? new Date(log.timestamp).toLocaleString() : 'N/A' %></span>
+                                </p>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } else { %>
+                    <p class="empty-state">No logs available.</p>
+                <% } %>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/js/dashboard-infra.js"></script>
+</body>
+</html>

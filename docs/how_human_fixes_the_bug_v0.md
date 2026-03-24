@@ -1,0 +1,66 @@
+Generally how a human(Developer) fixes a ui bug?
+(add steps if I miss any even it is a tiny one):
+- First Developer receives a Jira bug with no: BUG-1
+- Developer access the JIRA bug using url: https://<jira-site>/browse/BUG-1 	
+	(AI should use MCP to access BUG, and MCP should use https://<jira-site>/rest/api/3/issue/{issueIdOrKey})
+- Developer reads the information on BUG-1 like: Summary, Description (including "Steps to Reproduce," "Expected Results," and "Actual Results"), Priority, Severity, Environment, Status, Resolution, deployable package, web url, test description, Steps to Reproduce, Expected Results, Actual Results.
+- Developer identifies:
+	- Pre requisites from Steps to Reproduce
+	- Each Step from Steps to Reproduce
+	- Actual Results
+	- Expected Results
+	- repository of UI where this bug belogs to from the descritption
+	- url of the bugy application
+	- credentials if any
+- Developer trys to run the Steps to Reproduce once manually (for AI it would be using a playwright script) and evoluate is it reproducalble
+- How Developer run the Steps to Reproduce:
+	- loads url in browser
+	- identifies the element names on browser using the given Steps to Reproduce lines and goes to the element and keys in the input. if the given text and the actual input fields are not exactly same then he tries find the nearest form element using the text,ex:- "user name" is a lable but input would be nearest to lable.
+	- login to portal if mentioned 
+	- follows `identifies the element names` teqnique to execute all the steps in steps to reproduce and sees the failure result first.
+	- during this phase Developer takes screenshot of each element befor and after and uses his skill(eye and brain) to reconfirm that he performed the step correctly
+	- during this phase Developer also inspects dom and rmemebrs the dom strctuctue of specific element and page before after the step(the buggy area)
+	- during this phase Developer also inspects network calls and rmemebrs the all the calls(header, request,respose, url, paylod, response time)
+	- during this phase Developer also remembers or stores the app script files using source panal
+	- during this phase Developer also remembers or stores the console out put from console tab 
+	- developer complets the steps to reproduce and observes the defect exitance.
+	- if defect is not reproducable after couple of times then developer responds to the defect creator saying "defect not reproducable using give steps and informatin, please provide more accurate steps and test data details to reproduce the defect" on BUG as a comment and exits the defect fixing process.
+	- if defect is reproducable then developer responds to the defect creator saying "defect reproducable using give steps and informatin, working on defect fix" on BUG as a comment and continues the defect fixing process.
+	- developer identifies the nearest step definitons for adding debug points where the issue is.
+- Developer goes to the git repo of application mentioned in bug ticket and analyses it
+	- developer reads the each source file of the reposirory and memorized the functinality
+	- developer identifes the internal libreries/node packages used in appication and identifies the packgae of intrest and memorized the functinality
+	- developer understand the implementation each component in repo, usage and page it being used, and dom identifiers and meories them.
+	- developer reads the each source file of the identified packgae of intrest  and memorized the functinality
+- Developer trys to create an automation script using playwrite using the "Steps to Reproduce" and the previouos run informatin(dom, elements, debug points, and actions done on dom) and add the debug points to  playwrite script near to the steps till to the point the step fails(as actual result of bug).
+- Developer triggers the execution of automation script and again keeps track and memorieze the results of each step, network call, source, console log paralally.
+	- While runnig the script developer keeps track and memorieze the results of each step, network call, source, console log in paralall
+	- when automation reaches the debug point in  playwrite script, the developer inspects and eeps track and memorieze the results of each step, network call, source, console log in paralall
+	- when automation reaches the debug point in playwrite script, developer uses the information memorized previously in first frsh run, and identifies some debug points(using the previously memorized git repo, previously memorized package fiels, previous execution memory, compiled script source from previous execution memory, and identifies a text or a patten string to add debug point in web browser source tab) in application script which is running in browser and adds debug point in web browser in parallell
+	- Developer uses the remote debug functions like:- Pause, Continue or Resume, Step Over, Step Into, Step Out,Run to Cursor, Variables View, Call Stack, Breakpoints so on.. to debug the web application in web browser.
+	Note:- dont forget that here there are Two debug tools are being used one in playwrite script debbug tool and in browser debug(developer) tool to debug the execution, developer has clear distngush and understanding between both debug tools and intelligent enough to distngush and use appropriately.
+	- developer uses the browser debug tool to pin point the problem by using the debug functions mentioned above and gathers informatin around it.
+	- once issue pin pointed, developer continues to run the playwritescript untill it completes and exits (by disabling all the debug points at run time using debug tools)
+- Developer pin points the problem by using the debug functions, gathers informatin around it and crates an issue root cause desctiotion with details and sends it to his brain for further processing
+- Developer then uses the "Root cause" information and the network (HAR)calls stored during the last execution, and uses the ui git application repo to reproduce the same in local machine
+	- Developer checksout the git code
+	- Developer installs the required dependences(mostly npm i)
+	- Developer set up the api service layer using the stored network (HAR)calls(he may se expressjs or sinple HAR server)
+	- While setting up api service, Developer makes sure to ignore any dynamic irrlevent api params which casue specific api to fail(like Security and Anti-Bot Tokens, Transactional & State IDs, Cache Busting & Pagination) by Fixing The Local Mock Server using The Strategy of Regex Matching or Pass-through Mocking, or Variable Injection, using express, har-express, cors, helmet, server and mimimal configuration
+	- Developer set up the local ui application to communicate the newly set up api service
+	- Developer executes the playwrite script once again in local but with slight modification in URL and login steps(Developer may ignore/skip login steps and directly land on start page)
+	- Developers executes the playwrite script disabling debug points and reproces the given issue.
+	- Developers executes the playwrite script once agin with debug points of playwrite and this time uses the actual (not minified) source to add debu points in browser and continues execution
+	- developer uses debug tools and functions to add and inspect and proceed debugging in local server to pin point the actual code issue. 
+	- Develoepr identifies the line of code in question or having issue
+	- Developer sends that info to his brain and brain responds with a possible fix
+	- Developer applies the fix and re executes the playwrite script in debug mode
+	- Developer repeats the loop untill he fixes the issue or for number of tries (example 5 times)
+	- if Developer finds fix he uses the git tool to checkout new branch in his fork and add code chanegs to branch and commits the code and pushes the code to fork branch then creates a pull request with appropriate details of the bug and fix
+	- if fails to identify or apply fix after the number of tries (example 5 times) then Developer exits the process
+- If Developer finds the fix and created Pull request then he updates the Bug/jiraticket
+	- Developer acess the BUg/jira ticket and adds a comment with synopsys, summary, root cause, fix provided and adds reporter name to noftify him and ask to verify and close.	
+- If Developer fails to fix then he updates the Bug/jiraticket
+	- Developer acess the BUg/jira ticket and adds a comment with synopsys, summary, root cause, and why he failed to fix
+- If Developer fails to fix the issue at any point of time the peocess ends with updating the bug/jiraticket and assignig it to the more expert developer
+	Note:- assignig it to the more expert developer is done by lead or PO or scrum master not by developer.

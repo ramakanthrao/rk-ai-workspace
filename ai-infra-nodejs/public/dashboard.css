@@ -1,0 +1,18 @@
+/* Dashboard Styles */
+
+#available-agents-card {
+    transition: none !important;
+    cursor: default !important;
+}
+
+#available-agents-card:hover {
+    transform: none !important;
+}
+
+.card {
+    transition: none !important;
+}
+
+.card:hover {
+    transform: none !important;
+}

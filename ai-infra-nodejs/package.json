@@ -1,0 +1,23 @@
+{
+  "name": "ai-infra-nodejs",
+  "version": "1.0.0",
+  "description": "",
+  "license": "MIT",
+  "author": "Ramakanth Rao Kulkarni",
+  "type": "nodejs",
+  "main": "index.mjs",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "axios": "^1.13.2",
+    "bootstrap": "^5.3.8",
+    "bootstrap-icons": "^1.13.1",
+    "cross-env": "^10.1.0",
+    "ejs": "^3.1.10",
+    "express": "^5.2.1",
+    "lowdb": "^7.0.1",
+    "shortid": "^2.2.17"
+  }
+}

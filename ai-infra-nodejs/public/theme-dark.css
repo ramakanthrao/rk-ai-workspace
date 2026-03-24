@@ -1,0 +1,59 @@
+/* Theme: Dark (Default) */
+:root.theme-dark {
+    /* Primary Colors */
+    --color-dark-bg: #1a1a1a;
+    --color-light-bg: #2a2a2a;
+    --color-cyan-accent: #0dcaf0;
+    --color-cyan-dark: #0ba5db;
+    --color-red-accent: #d71e28;
+    
+    /* Text Colors */
+    --color-text-light: #e0e0e0;
+    --color-text-muted: #b0b0b0;
+    --color-terminal-green: #90ee90;
+    
+    /* Component Backgrounds */
+    --color-card-header: #343a40;
+    --color-card-body: #343a40;
+    --color-card-footer: #212529;
+    --color-border-dark: #495057;
+    
+    /* Transparent Colors */
+    --color-cyan-transparent: rgba(13, 202, 240, 0.3);
+    --color-cyan-subtle: rgba(13, 202, 240, 0.1);
+    --color-green-transparent: rgba(144, 238, 144, 0.2);
+}
+
+body.theme-dark {
+    background-color: var(--color-dark-bg);
+    color: var(--color-text-light);
+}
+
+.theme-dark .card {
+    background-color: var(--color-dark-bg);
+    border-color: var(--color-border-dark);
+}
+
+.theme-dark .card-header {
+    background-color: var(--color-card-header);
+    border-color: var(--color-border-dark);
+}
+
+.theme-dark .card-body {
+    background-color: var(--color-card-body);
+}
+
+.theme-dark .card-footer {
+    background-color: var(--color-card-footer);
+    border-color: var(--color-border-dark);
+}
+
+.theme-dark .card:hover {
+    box-shadow: 0 0.75rem 2rem rgba(100, 100, 100, 0.4) !important;
+}
+
+.theme-dark .log-output {
+    background-color: #0f0f0f;
+    color: #90ee90;
+    border-color: #495057;
+}

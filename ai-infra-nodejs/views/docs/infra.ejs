@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infrastructure API Documentation</title>
+    <link href="/css/bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/fonts/bootstrap-icons/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 0;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            margin: 0;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .endpoint {
+            background: white;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        .method {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+        .method-get { background: #d4edda; color: #155724; }
+        .method-post { background: #cfe2ff; color: #084298; }
+        .method-put { background: #fff3cd; color: #664d03; }
+        .method-delete { background: #f8d7da; color: #842029; }
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+        .section-title {
+            color: #667eea;
+            font-weight: 700;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container-lg">
+            <h1>
+                <i class="bi bi-book"></i> 
+                Infrastructure API Documentation
+            </h1>
+            <p class="mb-0" style="font-size: 14px; opacity: 0.9;">
+                v<%= apiVersion %> • Port 3000 • Base URL: http://localhost:3000
+            </p>
+        </div>
+    </div>
+
+    <div class="container-lg mb-5">
+        <!-- Health Endpoint -->
+        <h2 class="section-title">Health & Status</h2>
+        
+        <div class="endpoint">
+            <div>
+                <span class="method method-get">GET</span>
+                <strong>/api/health</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Check infrastructure server health status</p>
+            <p><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "status": "ok",
+  "service": "ai-infrastructure",
+  "port": 3000,
+  "agents": 0
+}
+            </div>
+        </div>
+
+        <!-- System Logs -->
+        <h2 class="section-title">System Logs</h2>
+        
+        <div class="endpoint">
+            <div>
+                <span class="method method-get">GET</span>
+                <strong>/api/system-logs</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Get all system logs</p>
+            <p><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "logs": [
+    "[14:32:45] Server started",
+    "[14:32:50] Registry service initialized"
+  ]
+}
+            </div>
+        </div>
+
+        <div class="endpoint">
+            <div>
+                <span class="method method-get">GET</span>
+                <strong>/api/agent-logs/:agentName</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Get logs for a specific agent</p>
+            <p><strong>Parameters:</strong></p>
+            <ul>
+                <li><code>agentName</code> - Name of the agent (in URL path)</li>
+            </ul>
+            <p><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "logs": [
+    "[14:33:00] Agent started successfully"
+  ]
+}
+            </div>
+        </div>
+
+        <!-- Agent Control -->
+        <h2 class="section-title">Agent Control</h2>
+        
+        <div class="endpoint">
+            <div>
+                <span class="method method-post">POST</span>
+                <strong>/api/control/start/:agentName</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Start an agent</p>
+            <p><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "status": "success",
+  "message": "Successfully started agent-name (PID: 1234)"
+}
+            </div>
+        </div>
+
+        <div class="endpoint">
+            <div>
+                <span class="method method-post">POST</span>
+                <strong>/api/control/stop/:agentName</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Stop a running agent</p>
+            <p><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "status": "success",
+  "message": "Sent termination command for agent-name (PID: 1234)"
+}
+            </div>
+        </div>
+
+        <div class="endpoint">
+            <div>
+                <span class="method method-post">POST</span>
+                <strong>/api/control/install/:agentName</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Install dependencies for an agent</p>
+            <p><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "status": "success",
+  "message": "agent-name dependencies installed"
+}
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <h2 class="section-title">UI Endpoints</h2>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="endpoint">
+                    <strong><i class="bi bi-house"></i> Home</strong>
+                    <p class="text-muted mb-0 mt-2"><a href="/">http://localhost:3000/</a></p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="endpoint">
+                    <strong><i class="bi bi-speedometer2"></i> Infra Dashboard</strong>
+                    <p class="text-muted mb-0 mt-2"><a href="/ui/infra/dashboard">http://localhost:3000/ui/infra/dashboard</a></p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="endpoint">
+                    <strong><i class="bi bi-book"></i> Registry Dashboard</strong>
+                    <p class="text-muted mb-0 mt-2"><a href="/ui/registry/dashboard">http://localhost:3000/ui/registry/dashboard</a></p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="endpoint">
+                    <strong><i class="bi bi-journal-text"></i> Logs Dashboard</strong>
+                    <p class="text-muted mb-0 mt-2"><a href="/ui/logs/dashboard">http://localhost:3000/ui/logs/dashboard</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/bootstrap/bootstrap.bundle.min.js"></script>
+</body>
+</html>

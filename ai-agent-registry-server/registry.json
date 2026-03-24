@@ -1,0 +1,58 @@
+{
+  "agents": [
+    {
+      "agentId": "LOG-SERVER-06N0BnMFI",
+      "agentType": "LOG-SERVER",
+      "host": "192.168.1.68",
+      "port": 3005,
+      "capabilities": [
+        "log-aggregation",
+        "log-retrieval",
+        "log-persistence"
+      ],
+      "status": "READY",
+      "currentLoad": 0,
+      "lastHeartbeat": 1765160769164
+    },
+    {
+      "agentId": "API-GATEWAY-AGENT-puN7Yzm0f",
+      "agentType": "API-GATEWAY-AGENT",
+      "host": "192.168.1.68",
+      "port": 5000,
+      "capabilities": [
+        "request-routing",
+        "load-balancing-proxy"
+      ],
+      "status": "READY",
+      "currentLoad": 0,
+      "lastHeartbeat": 1765160771942
+    },
+    {
+      "agentId": "DATA-AGGREGATOR-hFuLj3LR5",
+      "agentType": "DATA-AGGREGATOR",
+      "host": "192.168.1.68",
+      "port": 6000,
+      "capabilities": [
+        "data-preparation",
+        "results-aggregation"
+      ],
+      "status": "READY",
+      "currentLoad": 0,
+      "lastHeartbeat": 1765160764126
+    },
+    {
+      "agentId": "NLP_PROCESSOR-cPqDInPeH",
+      "agentType": "NLP_PROCESSOR",
+      "host": "192.168.1.68",
+      "port": 4000,
+      "capabilities": [
+        "text-embedding",
+        "sentiment-analysis",
+        "language-detection"
+      ],
+      "status": "READY",
+      "currentLoad": 0,
+      "lastHeartbeat": 1765160764755
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+/* Theme: Embossed Dark Neon */
+:root.theme-embossed-dark-neon {
+    /* Primary Colors */
+    --color-dark-bg: #1a1a2e;
+    --color-light-bg: #16213e;
+    --color-cyan-accent: #00d4ff;
+    --color-cyan-dark: #0099cc;
+    --color-red-accent: #ff006e;
+    
+    /* Text Colors */
+    --color-text-light: #e0e0ff;
+    --color-text-muted: #a0a0d0;
+    --color-terminal-green: #39ff14;
+    
+    /* Component Backgrounds */
+    --color-card-header: #0f3460;
+    --color-card-body: #16213e;
+    --color-card-footer: #0a1628;
+    --color-border-dark: #1f4788;
+    
+    /* Transparent Colors */
+    --color-cyan-transparent: rgba(0, 212, 255, 0.2);
+    --color-cyan-subtle: rgba(0, 212, 255, 0.1);
+    --color-green-transparent: rgba(57, 255, 20, 0.15);
+}
+
+body.theme-embossed-dark-neon {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: var(--color-text-light);
+}
+
+.theme-embossed-dark-neon .card {
+    background-color: var(--color-card-body);
+    border: none;
+    box-shadow: 
+        8px 8px 16px rgba(0, 0, 0, 0.6),
+        -8px -8px 16px rgba(0, 212, 255, 0.08),
+        inset 1px 1px 0 rgba(0, 212, 255, 0.1);
+    border-radius: 12px;
+}
+
+.theme-embossed-dark-neon .card-header {
+    background: linear-gradient(135deg, #0f3460 0%, #0a2847 100%);
+    border: none;
+    box-shadow: inset 2px 2px 5px rgba(0, 212, 255, 0.15), inset -2px -2px 5px rgba(0, 0, 0, 0.4);
+    border-radius: 12px 12px 0 0;
+    border-top: 2px solid #00d4ff;
+}
+
+.theme-embossed-dark-neon .card-body {
+    background-color: var(--color-card-body);
+}
+
+.theme-embossed-dark-neon .card-footer {
+    background: linear-gradient(135deg, #0a1628 0%, #050b15 100%);
+    border: none;
+    box-shadow: inset 2px 2px 5px rgba(0, 212, 255, 0.1), inset -2px -2px 5px rgba(0, 0, 0, 0.5);
+    border-radius: 0 0 12px 12px;
+}
+
+.theme-embossed-dark-neon .card:hover {
+    box-shadow: 
+        12px 12px 20px rgba(0, 0, 0, 0.7),
+        -12px -12px 20px rgba(0, 212, 255, 0.15),
+        inset 1px 1px 0 rgba(0, 212, 255, 0.2) !important;
+}
+
+.theme-embossed-dark-neon .btn {
+    box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.5), -4px -4px 10px rgba(0, 212, 255, 0.1);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    transition: all 0.3s ease;
+}
+
+.theme-embossed-dark-neon .btn:active,
+.theme-embossed-dark-neon .btn:focus {
+    box-shadow: inset 4px 4px 10px rgba(0, 0, 0, 0.5), inset -4px -4px 10px rgba(0, 212, 255, 0.2);
+}
+
+.theme-embossed-dark-neon .btn-outline-success {
+    color: #39ff14;
+    border-color: #39ff14;
+}
+
+.theme-embossed-dark-neon .btn-outline-success:hover {
+    background-color: #39ff14;
+    color: #1a1a2e;
+}
+
+.theme-embossed-dark-neon .btn-outline-danger {
+    color: #ff006e;
+    border-color: #ff006e;
+}
+
+.theme-embossed-dark-neon .btn-outline-danger:hover {
+    background-color: #ff006e;
+    color: #1a1a2e;
+}
+
+.theme-embossed-dark-neon .btn-outline-warning {
+    color: #ffbe0b;
+    border-color: #ffbe0b;
+}
+
+.theme-embossed-dark-neon .btn-outline-warning:hover {
+    background-color: #ffbe0b;
+    color: #1a1a2e;
+}
+
+.theme-embossed-dark-neon .badge {
+    box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.4), 0 0 10px rgba(0, 212, 255, 0.3);
+}
+
+.theme-embossed-dark-neon .badge.bg-success {
+    background-color: #39ff14 !important;
+    color: #1a1a2e;
+    text-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
+}
+
+.theme-embossed-dark-neon .badge.bg-danger {
+    background-color: #ff006e !important;
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(255, 0, 110, 0.5);
+}
+
+.theme-embossed-dark-neon .log-output {
+    background-color: #0a0f1f;
+    color: #39ff14;
+    border: 1px solid #00d4ff;
+    box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.6), inset -4px -4px 8px rgba(0, 212, 255, 0.1), 0 0 20px rgba(57, 255, 20, 0.1);
+    text-shadow: 0 0 5px rgba(57, 255, 20, 0.5);
+}

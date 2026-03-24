@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= pageTitle %></title>
+    <!-- Use Bootstrap CSS from our static files setup -->
+    <link rel="stylesheet" href="/css/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <meta http-equiv="refresh" content="30"> <!-- Auto-refresh the page every 30s -->
+</head>
+<body>
+    <div class="container mt-5">
+        <header class="mb-4">
+            <h1>AI Agent Registry (<%= agents.length %> Active)</h1>
+            <p>List of all registered AI agent instances and their status.</p>
+        </header>
+
+        <div class="row">
+            <% if (agents.length === 0) { %>
+                <div class="col-12">
+                    <div class="alert alert-info" role="alert">
+                        No agents currently registered.
+                    </div>
+                </div>
+            <% } else { %>
+                <!-- Loop through agents using EJS -->
+                <% agents.forEach(agent => { %>
+                    <div class="col-md-4 mb-4">
+                        <div class="card shadow-sm">
+                            <div class="card-header">
+                                <h5 class="mb-0"><%= agent.agentType %></h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text"><strong>ID:</strong> <small><%= agent.agentId %></small></p>
+                                <p class="card-text">
+                                    <strong>Status:</strong> 
+                                    <span class="badge <%= agent.status === 'READY' || agent.status === 'UP' ? 'bg-success' : 'bg-warning' %>">
+                                        <%= agent.status %>
+                                    </span>
+                                </p>
+                                <p class="card-text"><strong>Load:</strong> <%= agent.currentLoad %></p>
+                                <p class="card-text"><strong>Endpoint:</strong> <%= agent.host %>:<%= agent.port %></p>
+                            </div>
+                            <% if (agent.capabilities && agent.capabilities.length > 0) { %>
+                                <div class="card-footer">
+                                    <small class="text-muted">Capabilities:</small>
+                                    <% agent.capabilities.forEach(cap => { %>
+                                        <span class="badge   m-1"><%= cap %></span>
+                                    <% }); %>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+                <% }); %>
+            <% } %>
+        </div>
+    </div>
+</body>
+</html>

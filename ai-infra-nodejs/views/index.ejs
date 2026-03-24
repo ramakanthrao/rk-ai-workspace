@@ -1,0 +1,59 @@
+<!-- views/index.ejs -->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Infra Setup</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/colors.css">
+    <link rel="stylesheet" href="/style.css">
+    <!-- Theme Stylesheet -->
+    <link id="theme-stylesheet" rel="stylesheet" href="/theme-embossed-dark.css">
+</head>
+<body class="theme-embossed-dark d-flex align-items-center justify-content-center min-vh-100">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow-lg bg-dark text-light border-secondary" style="box-shadow: 0 0.5rem 1rem rgba(100, 100, 100, 0.3) !important;">
+                    <div class="card-header bg-dark border-secondary">
+                        <h3 class="mb-0 text-light fw-bold">AI Agent Infra Setup</h3>
+                    </div>
+                    <div class="card-body bg-dark p-5">
+                        <p class="text-light mb-4">Configure your workspace folder path to get started with managing your AI agents.</p>
+                        <form action="/set-workspace" method="POST">
+                            <div class="mb-4">
+                                <label for="workspacePath" class="form-label fw-bold text-light">Workspace Folder Path</label>
+                                <input 
+                                    type="text" 
+                                    class="form-control form-control-lg bg-dark text-light border-secondary" 
+                                    id="workspacePath" 
+                                    name="workspacePath" 
+                                    placeholder="E.g., D:\projects\ai-agents-workspace" 
+                                    required 
+                                    value="<%= workspacePath %>"
+                                >
+                                <small class="text-muted d-block mt-2">Enter the absolute path to your workspace folder containing agent projects.</small>
+                            </div>
+                            <% if (typeof error !== 'undefined') { %>
+                                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                    <strong>Error:</strong> <%= error %>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            <% } %>
+                            <button type="submit" class="btn btn-lg w-100 fw-bold mt-3 btn-outline-danger">
+                                Set Path & Go to Dashboard
+                            </button>
+                        </form>
+                    </div>
+                    <div class="card-footer bg-dark border-secondary text-center py-3">
+                        <small class="text-muted">AI Agent Infra v1.0</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

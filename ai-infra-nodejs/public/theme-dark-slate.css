@@ -1,0 +1,61 @@
+/* Theme: Dark Slate */
+:root.theme-dark-slate {
+    /* Primary Colors */
+    --color-dark-bg: #1e2139;
+    --color-light-bg: #2a2d47;
+    --color-cyan-accent: #4dd9ff;
+    --color-cyan-dark: #2ab8d9;
+    --color-red-accent: #ff4757;
+    
+    /* Text Colors */
+    --color-text-light: #d4d6e0;
+    --color-text-muted: #a8aab8;
+    --color-terminal-green: #7ce38b;
+    
+    /* Component Backgrounds */
+    --color-card-header: #252d45;
+    --color-card-body: #252d45;
+    --color-card-footer: #1a1f35;
+    --color-border-dark: #3a4058;
+    
+    /* Transparent Colors */
+    --color-cyan-transparent: rgba(77, 217, 255, 0.2);
+    --color-cyan-subtle: rgba(77, 217, 255, 0.1);
+    --color-green-transparent: rgba(124, 227, 139, 0.15);
+}
+
+body.theme-dark-slate {
+    background-color: var(--color-dark-bg);
+    color: var(--color-text-light);
+}
+
+.theme-dark-slate .card {
+    background-color: var(--color-card-body);
+    border-color: var(--color-border-dark);
+    border-width: 1px;
+}
+
+.theme-dark-slate .card-header {
+    background-color: var(--color-card-header);
+    border-color: var(--color-border-dark);
+}
+
+.theme-dark-slate .card-body {
+    background-color: var(--color-card-body);
+}
+
+.theme-dark-slate .card-footer {
+    background-color: var(--color-card-footer);
+    border-color: var(--color-border-dark);
+}
+
+.theme-dark-slate .card:hover {
+    box-shadow: 0 0.75rem 2rem rgba(77, 217, 255, 0.15) !important;
+    border-color: var(--color-cyan-accent);
+}
+
+.theme-dark-slate .log-output {
+    background-color: #0d0f1a;
+    color: #7ce38b;
+    border-color: #3a4058;
+}

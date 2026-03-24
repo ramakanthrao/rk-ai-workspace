@@ -1,0 +1,110 @@
+/* Theme: Embossed Dark (3D Relief with Dark Background) */
+:root.theme-embossed-dark {
+    /* Primary Colors */
+    --color-dark-bg: #2d2e33;
+    --color-light-bg: #3a3c42;
+    --color-cyan-accent: #5ba3ff;
+    --color-cyan-dark: #3d7db8;
+    --color-red-accent: #ff6b6b;
+    
+    /* Text Colors */
+    --color-text-light: #e4e6eb;
+    --color-text-muted: #a9adb3;
+    --color-terminal-green: #51cf66;
+    
+    /* Component Backgrounds */
+    --color-card-header: #373a40;
+    --color-card-body: #3a3c42;
+    --color-card-footer: #2a2c31;
+    --color-border-dark: #454a53;
+    
+    /* Transparent Colors */
+    --color-cyan-transparent: rgba(91, 163, 255, 0.2);
+    --color-cyan-subtle: rgba(91, 163, 255, 0.1);
+    --color-green-transparent: rgba(81, 207, 102, 0.15);
+}
+
+body.theme-embossed-dark {
+    background: linear-gradient(135deg, #2d2e33 0%, #3a3c42 100%);
+    color: var(--color-text-light);
+}
+
+.theme-embossed-dark .card {
+    background-color: var(--color-card-body);
+    border: none;
+    box-shadow: 
+        8px 8px 16px rgba(0, 0, 0, 0.5),
+        -8px -8px 16px rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+}
+
+.theme-embossed-dark .card-header {
+    background: linear-gradient(135deg, #373a40 0%, #2f3238 100%);
+    border: none;
+    box-shadow: inset 2px 2px 5px rgba(255, 255, 255, 0.1), inset -2px -2px 5px rgba(0, 0, 0, 0.3);
+    border-radius: 12px 12px 0 0;
+}
+
+.theme-embossed-dark .card-body {
+    background-color: var(--color-card-body);
+}
+
+.theme-embossed-dark .card-footer {
+    background: linear-gradient(135deg, #2a2c31 0%, #252730 100%);
+    border: none;
+    box-shadow: inset 2px 2px 5px rgba(255, 255, 255, 0.1), inset -2px -2px 5px rgba(0, 0, 0, 0.3);
+    border-radius: 0 0 12px 12px;
+}
+
+.theme-embossed-dark .card:hover {
+    box-shadow: 
+        12px 12px 20px rgba(0, 0, 0, 0.6),
+        -12px -12px 20px rgba(255, 255, 255, 0.12) !important;
+}
+
+.theme-embossed-dark .btn {
+    box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.4), -4px -4px 10px rgba(255, 255, 255, 0.08);
+    border: none;
+    transition: all 0.3s ease;
+}
+
+.theme-embossed-dark .btn:active,
+.theme-embossed-dark .btn:focus {
+    box-shadow: inset 4px 4px 10px rgba(0, 0, 0, 0.4), inset -4px -4px 10px rgba(255, 255, 255, 0.08);
+}
+
+.theme-embossed-dark .btn-outline-success {
+    color: #51cf66;
+    border-color: transparent;
+}
+
+.theme-embossed-dark .btn-outline-danger {
+    color: #ff6b6b;
+    border-color: transparent;
+}
+
+.theme-embossed-dark .btn-outline-warning {
+    color: #ffd43b;
+    border-color: transparent;
+}
+
+.theme-embossed-dark .badge {
+    box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.theme-embossed-dark .badge.bg-success {
+    background-color: #51cf66 !important;
+    color: #1a1a1a;
+}
+
+.theme-embossed-dark .badge.bg-danger {
+    background-color: #ff6b6b !important;
+    color: #ffffff;
+}
+
+.theme-embossed-dark .log-output {
+    background-color: #252730;
+    color: #51cf66;
+    border: none;
+    box-shadow: inset 4px 4px 8px rgba(0, 0, 0, 0.5), inset -4px -4px 8px rgba(255, 255, 255, 0.08);
+}

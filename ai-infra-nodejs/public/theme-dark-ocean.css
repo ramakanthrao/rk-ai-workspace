@@ -1,0 +1,61 @@
+/* Theme: Dark Ocean */
+:root.theme-dark-ocean {
+    /* Primary Colors */
+    --color-dark-bg: #0f1c2e;
+    --color-light-bg: #1a2e42;
+    --color-cyan-accent: #2ebdc6;
+    --color-cyan-dark: #1fa3ac;
+    --color-red-accent: #ff5757;
+    
+    /* Text Colors */
+    --color-text-light: #c4d8e3;
+    --color-text-muted: #8fa6b8;
+    --color-terminal-green: #5ee77f;
+    
+    /* Component Backgrounds */
+    --color-card-header: #1a2e42;
+    --color-card-body: #1a2e42;
+    --color-card-footer: #0f1c2e;
+    --color-border-dark: #2d4a63;
+    
+    /* Transparent Colors */
+    --color-cyan-transparent: rgba(46, 189, 198, 0.2);
+    --color-cyan-subtle: rgba(46, 189, 198, 0.1);
+    --color-green-transparent: rgba(94, 231, 127, 0.15);
+}
+
+body.theme-dark-ocean {
+    background: linear-gradient(180deg, #0f1c2e 0%, #1a2e42 50%, #0f1c2e 100%);
+    color: var(--color-text-light);
+}
+
+.theme-dark-ocean .card {
+    background-color: var(--color-card-body);
+    border-color: var(--color-border-dark);
+    border-width: 1px;
+}
+
+.theme-dark-ocean .card-header {
+    background-color: var(--color-card-header);
+    border-color: var(--color-border-dark);
+}
+
+.theme-dark-ocean .card-body {
+    background-color: var(--color-card-body);
+}
+
+.theme-dark-ocean .card-footer {
+    background-color: var(--color-card-footer);
+    border-color: var(--color-border-dark);
+}
+
+.theme-dark-ocean .card:hover {
+    box-shadow: 0 0.75rem 2rem rgba(46, 189, 198, 0.2) !important;
+    border-color: var(--color-cyan-accent);
+}
+
+.theme-dark-ocean .log-output {
+    background-color: #0a1117;
+    color: #5ee77f;
+    border-color: #2d4a63;
+}

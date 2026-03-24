@@ -1,0 +1,103 @@
+<div class="card shadow-lg bg-dark text-light border-secondary" id="available-agents-card" data-testid="available-agents-card">
+    <div class="card-header text-light border-secondary d-flex justify-content-between align-items-center" id="available-agents-header" data-testid="available-agents-header">
+        <h2 class="mb-0 text-light" id="available-agents-title" data-testid="available-agents-title">Available Agent Containers</h2>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-success" type="button" onclick="startAllAgents()" id="start-all-btn" data-testid="start-all-btn" data-bs-toggle="tooltip" data-bs-placement="top" title="Start All Agents" style="display: none;">
+                <i class="bi bi-play-circle"></i> Start All
+            </button>
+            <button class="btn btn-sm btn-outline-danger" type="button" onclick="stopAllAgents()" id="stop-all-btn" data-testid="stop-all-btn" data-bs-toggle="tooltip" data-bs-placement="top" title="Stop All Agents" style="display: none;">
+                <i class="bi bi-stop-circle"></i> Stop All
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#system-logs-panel" aria-expanded="false" aria-controls="system-logs-panel" id="toggle-system-logs-btn" data-testid="toggle-system-logs-btn">
+                <i class="bi bi-terminal"></i> System Logs
+            </button>
+        </div>
+    </div>
+    <div class="card-body" id="available-agents-body" data-testid="available-agents-body">
+        <div class="row g-4 justify-content-between" id="agent-cards-container" data-testid="agent-cards-container">
+            <% agents.forEach(agent => { %>
+                <div class="col-auto" id="agent-card-<%= agent.name %>" data-testid="agent-card-<%= agent.name %>" style="min-width: 370px; max-width: 375px;">
+                    <div class="card h-100 shadow-lg bg-dark text-light border-secondary" id="agent-card-inner-<%= agent.name %>" data-testid="agent-card-inner-<%= agent.name %>">
+                        <div class="card-header text-light border-secondary d-flex flex-column align-items-stretch" id="agent-card-header-<%= agent.name %>" data-testid="agent-card-header-<%= agent.name %>">
+                            <div class="row w-100 mb-2">
+                                <div class="col-8">
+                                    <div class="d-flex row gap-2 align-items-stretch" id="agent-card-title-<%= agent.name %>" data-testid="agent-card-title-<%= agent.name %>">
+                                        <h5 class="mb-0 text-light"><%= agent.name %></h5>
+                                        <span class="badge bg-light text-dark" id="agent-card-version-<%= agent.name %>" data-testid="agent-card-version-<%= agent.name %>">v<%= agent.version || 'N/A' %></span>
+                                    </div>
+                                </div>
+                                <div class="col-4 text-end">
+                                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#logs-<%= agent.name %>" aria-expanded="false" aria-controls="logs-<%= agent.name %>" id="toggle-agent-logs-btn-<%= agent.name %>" data-testid="toggle-agent-logs-btn-<%= agent.name %>">
+                                        <i class="bi bi-terminal"></i> Logs
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body" id="agent-card-body-<%= agent.name %>" data-testid="agent-card-body-<%= agent.name %>">
+                            <p class="card-text text-light" id="agent-card-description-<%= agent.name %>" data-testid="agent-card-description-<%= agent.name %>"><%= agent.description || 'No description.' %></p>
+                            
+                            <!-- UI Link Section -->
+                            <% if (agent.uiUrl) { %>
+                                <div class="mb-3">
+                                    <% if (agent.status === 'Running') { %>
+                                        <a href="<%= agent.uiUrl %>" target="_blank" class="btn btn-sm btn-outline-info" id="agent-ui-link-<%= agent.name %>" data-testid="agent-ui-link-<%= agent.name %>" data-bs-toggle="tooltip" data-bs-placement="top" title="Open UI in new tab">
+                                            <i class="bi bi-box-arrow-up-right"></i> Open UI
+                                        </a>
+                                    <% } else { %>
+                                        <button class="btn btn-sm btn-outline-info" id="agent-ui-link-<%= agent.name %>" data-testid="agent-ui-link-<%= agent.name %>" disabled data-bs-toggle="tooltip" data-bs-placement="top" title="Start agent to open UI">
+                                            <i class="bi bi-box-arrow-up-right"></i> Open UI
+                                        </button>
+                                    <% } %>
+                                </div>
+                            <% } %>
+                            
+                            <div class="mb-3 d-flex justify-content-between align-items-center" id="agent-card-status-container-<%= agent.name %>" data-testid="agent-card-status-container-<%= agent.name %>">
+                                <div id="agent-card-status-<%= agent.name %>" data-testid="agent-card-status-<%= agent.name %>">
+                                    <strong>Status:</strong>
+                                    <% 
+                                        let statusColor = 'bg-secondary';
+                                        let statusIcon = 'circle';
+                                        if (agent.status === 'Running') {
+                                            statusColor = 'bg-success';
+                                            statusIcon = 'play-circle-fill';
+                                        } else if (agent.status === 'Stopped') {
+                                            statusColor = 'bg-danger';
+                                            statusIcon = 'stop-circle-fill';
+                                        }
+                                    %>
+                                    <span class="badge <%= statusColor %>" id="agent-card-status-badge-<%= agent.name %>" data-testid="agent-card-status-badge-<%= agent.name %>"><i class="bi bi-<%= statusIcon %>" id="agent-card-status-icon-<%= agent.name %>" data-testid="agent-card-status-icon-<%= agent.name %>"></i> <%= agent.status || 'N/A' %></span>
+                                </div>
+                                <% if (!agent.error) { %>
+                                    <% if (agent.status === 'Running') { %>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="controlAgent('<%= agent.name %>', 'stop')" id="stop-agent-btn-<%= agent.name %>" data-testid="stop-agent-btn-<%= agent.name %>" data-bs-toggle="tooltip" data-bs-placement="top" title="Stop Agent"><i class="bi bi-stop-circle"></i></button>
+                                    <% } else { %>
+                                        <button class="btn btn-sm btn-outline-success start-agent-btn" onclick="controlAgent('<%= agent.name %>', 'start')" id="start-agent-btn-<%= agent.name %>" data-agent="<%= agent.name %>" data-testid="start-agent-btn-<%= agent.name %>" data-bs-toggle="tooltip" data-bs-placement="top" title="Start Agent"><i class="bi bi-play-circle"></i></button>
+                                    <% } %>
+                                <% } %>
+                            </div>
+                            <div class="mb-3 d-flex justify-content-between align-items-center" id="agent-card-install-container-<%= agent.name %>" data-testid="agent-card-install-container-<%= agent.name %>">
+                                <div id="agent-card-install-status-<%= agent.name %>" data-testid="agent-card-install-status-<%= agent.name %>">
+                                    <strong>Install Status:</strong>
+                                    <span class="badge bg-info text-dark"><%= agent.installStatus || 'Unknown' %></span>
+                                </div>
+                                <button class="btn btn-sm btn-outline-warning" onclick="installDeps('<%= agent.name %>')" id="install-deps-btn-<%= agent.name %>" data-testid="install-deps-btn-<%= agent.name %>" <%= agent.status === 'Running' ? 'disabled' : '' %> data-bs-toggle="tooltip" data-bs-placement="top" title="Install Dependencies"><i class="bi bi-download"></i></button>
+                            </div>
+                        </div>
+                        <div class="collapse" id="logs-<%= agent.name %>" data-testid="logs-container-<%= agent.name %>">
+                            <div class="card-body border-top" id="logs-body-<%= agent.name %>" data-testid="logs-body-<%= agent.name %>" style="max-height: 300px; overflow-y: auto;">
+                                <pre id="log-output-<%= agent.name %>" class="log-output mb-0" data-testid="log-output-<%= agent.name %>">Agent logs will appear here...</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <% }); %>
+        </div>
+        
+        <!-- System Logs Section -->
+        <div class="collapse" id="system-logs-panel" data-testid="system-logs-panel">
+            <div id="system-logs-body" data-testid="system-logs-body" style="max-height: 400px; overflow-y: auto;">
+                <pre id="system-log-output" class="log-output mb-0" data-testid="system-log-output"></pre>
+            </div>
+        </div>
+    </div>
+</div>

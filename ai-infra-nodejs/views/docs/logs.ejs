@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logs API Documentation</title>
+    <link href="/css/bootstrap/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/fonts/bootstrap-icons/font/bootstrap-icons.css">
+    <style>
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 0;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            margin: 0;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .endpoint {
+            background: white;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+        .method {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 12px;
+            margin-right: 10px;
+        }
+        .method-get { background: #d4edda; color: #155724; }
+        .method-post { background: #cfe2ff; color: #084298; }
+        .method-put { background: #fff3cd; color: #664d03; }
+        .method-delete { background: #f8d7da; color: #842029; }
+        .code-block {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+        .section-title {
+            color: #667eea;
+            font-weight: 700;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container-lg">
+            <h1>
+                <i class="bi bi-book"></i> 
+                Logs API Documentation
+            </h1>
+            <p class="mb-0" style="font-size: 14px; opacity: 0.9;">
+                v<%= apiVersion %> • Port <%= port %> • Base URL: http://localhost:<%= port %>/api/logs
+            </p>
+        </div>
+    </div>
+
+    <div class="container-lg mb-5">
+        <!-- Log Retrieval -->
+        <h2 class="section-title">Log Retrieval</h2>
+        
+        <div class="endpoint">
+            <div>
+                <span class="method method-get">GET</span>
+                <strong>/api/logs/logs/:agentName</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Get logs for a specific agent with pagination</p>
+            <p><strong>Parameters:</strong></p>
+            <ul>
+                <li><code>agentName</code> - Name of the agent (in URL path)</li>
+                <li><code>limit</code> - Number of logs to retrieve (default: 100)</li>
+                <li><code>offset</code> - Number of logs to skip (default: 0)</li>
+            </ul>
+            <p class="mt-2"><strong>Example:</strong></p>
+            <div class="code-block">
+GET /api/logs/logs/nlp-ai-agent?limit=50&offset=0
+            </div>
+            <p class="mt-2"><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "agentName": "nlp-ai-agent",
+  "totalLogs": 250,
+  "limit": 50,
+  "offset": 0,
+  "logs": [
+    {
+      "id": "nlp-ai-agent-1702052340000",
+      "timestamp": "2023-12-08T14:32:20Z",
+      "level": "INFO",
+      "message": "Agent started successfully",
+      "receivedAt": "2023-12-08T14:32:20.123Z"
+    }
+  ],
+  "status": "Active",
+  "lastUpdated": "2023-12-08T14:32:20.123Z"
+}
+            </div>
+        </div>
+
+        <!-- Log Submission -->
+        <h2 class="section-title">Log Submission</h2>
+        
+        <div class="endpoint">
+            <div>
+                <span class="method method-post">POST</span>
+                <strong>/api/logs/logs/:agentName</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Submit a single log entry for an agent</p>
+            <p><strong>Request Body:</strong></p>
+            <div class="code-block">
+{
+  "message": "Processing complete",
+  "level": "INFO",
+  "timestamp": "2023-12-08T14:32:20Z"
+}
+            </div>
+            <p class="mt-2"><strong>Response (201):</strong></p>
+            <div class="code-block">
+{
+  "success": true,
+  "message": "Log entry added",
+  "logId": "nlp-ai-agent-1702052340000"
+}
+            </div>
+        </div>
+
+        <div class="endpoint">
+            <div>
+                <span class="method method-post">POST</span>
+                <strong>/api/logs/logs/:agentName/batch</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Submit multiple log entries at once</p>
+            <p><strong>Request Body:</strong></p>
+            <div class="code-block">
+{
+  "logs": [
+    {
+      "message": "Starting process",
+      "level": "INFO",
+      "timestamp": "2023-12-08T14:32:20Z"
+    },
+    {
+      "message": "Process completed",
+      "level": "INFO",
+      "timestamp": "2023-12-08T14:32:25Z"
+    }
+  ]
+}
+            </div>
+            <p class="mt-2"><strong>Response (201):</strong></p>
+            <div class="code-block">
+{
+  "success": true,
+  "message": "2 log entries added",
+  "logsAdded": 2,
+  "logIds": ["id1", "id2"]
+}
+            </div>
+        </div>
+
+        <!-- Status Management -->
+        <h2 class="section-title">Status Management</h2>
+        
+        <div class="endpoint">
+            <div>
+                <span class="method method-put">PUT</span>
+                <strong>/api/logs/logs/:agentName/status</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Update agent status</p>
+            <p><strong>Request Body:</strong></p>
+            <div class="code-block">
+{
+  "status": "Running"
+}
+            </div>
+            <p class="mt-2"><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "success": true,
+  "message": "Agent status updated to Running",
+  "agentName": "nlp-ai-agent",
+  "status": "Running"
+}
+            </div>
+        </div>
+
+        <div class="endpoint">
+            <div>
+                <span class="method method-delete">DELETE</span>
+                <strong>/api/logs/logs/:agentName</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Clear all logs for an agent</p>
+            <p><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "success": true,
+  "message": "Cleared 250 log entries for agent \"nlp-ai-agent\"",
+  "agentName": "nlp-ai-agent",
+  "clearedCount": 250
+}
+            </div>
+        </div>
+
+        <!-- Health -->
+        <h2 class="section-title">Health Monitoring</h2>
+        
+        <div class="endpoint">
+            <div>
+                <span class="method method-get">GET</span>
+                <strong>/api/logs/health</strong>
+            </div>
+            <p class="text-muted mt-2 mb-2">Check log service health status</p>
+            <p><strong>Response:</strong></p>
+            <div class="code-block">
+{
+  "status": "READY",
+  "agentId": "LOG-SERVER-abc1234",
+  "service": "log-server",
+  "totalAgents": 5,
+  "totalLogs": 1250
+}
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <h2 class="section-title">Related Links</h2>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="endpoint">
+                    <strong><i class="bi bi-speedometer2"></i> Logs Dashboard</strong>
+                    <p class="text-muted mb-0 mt-2"><a href="/ui/logs/dashboard">http://localhost:<%= port %>/ui/logs/dashboard</a></p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="endpoint">
+                    <strong><i class="bi bi-book"></i> Infra Docs</strong>
+                    <p class="text-muted mb-0 mt-2"><a href="/ui/infra/docs">http://localhost:<%= port %>/ui/infra/docs</a></p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="endpoint">
+                    <strong><i class="bi bi-book"></i> Registry Docs</strong>
+                    <p class="text-muted mb-0 mt-2"><a href="/ui/registry/docs">http://localhost:<%= port %>/ui/registry/docs</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/bootstrap/bootstrap.bundle.min.js"></script>
+</body>
+</html>

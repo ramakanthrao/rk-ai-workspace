@@ -1,0 +1,138 @@
+/* Theme: Blue */
+:root.theme-blue {
+    /* Primary Colors */
+    --color-dark-bg: #0f1419;
+    --color-light-bg: #1a202c;
+    --color-cyan-accent: #3b82f6;
+    --color-cyan-dark: #1e40af;
+    --color-red-accent: #ef4444;
+    
+    /* Text Colors */
+    --color-text-light: #e5e7eb;
+    --color-text-muted: #9ca3af;
+    --color-terminal-green: #10b981;
+    
+    /* Component Backgrounds */
+    --color-card-header: #1f2937;
+    --color-card-body: #1f2937;
+    --color-card-footer: #111827;
+    --color-border-dark: #374151;
+    
+    /* Transparent Colors */
+    --color-cyan-transparent: rgba(59, 130, 246, 0.3);
+    --color-cyan-subtle: rgba(59, 130, 246, 0.1);
+    --color-green-transparent: rgba(16, 185, 129, 0.2);
+}
+
+body.theme-blue {
+    background: linear-gradient(135deg, #0f1419 0%, #1a202c 100%);
+    color: var(--color-text-light);
+    min-height: 100vh;
+}
+
+.theme-blue .card {
+    background-color: var(--color-card-body);
+    border-color: var(--color-border-dark);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+.theme-blue .card-header {
+    background: linear-gradient(90deg, #3b82f6 0%, #1e40af 100%);
+    border-color: var(--color-border-dark);
+    color: #ffffff;
+}
+
+.theme-blue .card-header h5,
+.theme-blue .card-header h6 {
+    color: #ffffff;
+}
+
+.theme-blue .card-body {
+    background-color: var(--color-card-body);
+    color: var(--color-text-light);
+}
+
+.theme-blue .card-footer {
+    background-color: var(--color-card-footer);
+    border-color: var(--color-border-dark);
+}
+
+.theme-blue .card:hover {
+    box-shadow: 0 8px 12px rgba(59, 130, 246, 0.3) !important;
+    transform: translateY(-2px);
+}
+
+.theme-blue .badge {
+    font-weight: 600;
+    padding: 0.5em 0.75em;
+}
+
+.theme-blue .badge.bg-success {
+    background-color: #10b981 !important;
+}
+
+.theme-blue .badge.bg-danger {
+    background-color: #ef4444 !important;
+}
+
+.theme-blue .badge.bg-secondary {
+    background-color: #6b7280 !important;
+}
+
+.theme-blue .btn-outline-success {
+    color: #10b981;
+    border-color: #10b981;
+}
+
+.theme-blue .btn-outline-success:hover {
+    background-color: #10b981;
+    border-color: #10b981;
+    color: #fff;
+}
+
+.theme-blue .btn-outline-danger {
+    color: #ef4444;
+    border-color: #ef4444;
+}
+
+.theme-blue .btn-outline-danger:hover {
+    background-color: #ef4444;
+    border-color: #ef4444;
+    color: #fff;
+}
+
+.theme-blue .btn-outline-secondary {
+    color: #6b7280;
+    border-color: #6b7280;
+}
+
+.theme-blue .btn-outline-secondary:hover {
+    background-color: #6b7280;
+    border-color: #6b7280;
+    color: #fff;
+}
+
+.theme-blue .btn-outline-warning {
+    color: #f59e0b;
+    border-color: #f59e0b;
+}
+
+.theme-blue .btn-outline-warning:hover {
+    background-color: #f59e0b;
+    border-color: #f59e0b;
+    color: #000;
+}
+
+.theme-blue .log-output {
+    background-color: #111827;
+    color: #10b981;
+    border-color: #374151;
+}
+
+.theme-blue .text-light {
+    color: var(--color-text-light) !important;
+}
+
+.theme-blue .text-muted {
+    color: var(--color-text-muted) !important;
+}

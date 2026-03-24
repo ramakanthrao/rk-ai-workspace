@@ -1,0 +1,170 @@
+/* Color Scheme - Consistent across all applications */
+:root {
+    /* Primary Colors */
+    --color-dark-bg: #1a1a1a;
+    --color-cyan-accent: #0dcaf0;
+    --color-cyan-dark: #0ba5db;
+    --color-red-accent: #d71e28;
+    
+    /* Text Colors */
+    --color-text-light: #e0e0e0;
+    --color-text-muted: #b0b0b0;
+    --color-terminal-green: #90ee90;
+    
+    /* Component Backgrounds */
+    --color-card-header: #343a40;
+    --color-card-body: #343a40;
+    --color-card-footer: #212529;
+    --color-border-dark: #495057;
+    
+    /* Transparent Colors */
+    --color-cyan-transparent: rgba(13, 202, 240, 0.3);
+    --color-cyan-subtle: rgba(13, 202, 240, 0.1);
+    --color-green-transparent: rgba(144, 238, 144, 0.2);
+    
+    /* Log Output */
+    --color-log-bg: #0f0f0f;
+    --color-log-text: #00ff00;
+}
+
+/* Apply color variables globally */
+body {
+    background-color: var(--color-dark-bg);
+    color: var(--color-text-light);
+}
+
+/* Card styling */
+.card {
+    background-color: var(--color-dark-bg);
+    color: var(--color-text-light);
+    border-color: var(--color-border-dark);
+}
+
+.card-header {
+    background-color: var(--color-card-header);
+    color: var(--color-text-light);
+    border-color: var(--color-border-dark);
+}
+
+.card-body {
+    background-color: var(--color-card-body);
+    color: var(--color-text-light);
+}
+
+.card-footer {
+    background-color: var(--color-card-footer);
+    border-color: var(--color-border-dark);
+}
+
+/* Text utilities */
+.text-muted {
+    color: var(--color-text-muted) !important;
+}
+
+.text-light {
+    color: var(--color-text-light) !important;
+}
+
+/* Button styling */
+.btn-outline-info {
+    color: var(--color-cyan-accent);
+    border-color: var(--color-cyan-accent);
+}
+
+.btn-outline-info:hover {
+    background-color: var(--color-cyan-accent);
+    border-color: var(--color-cyan-accent);
+    color: var(--color-dark-bg);
+}
+
+.btn-outline-danger {
+    color: var(--color-red-accent);
+    border-color: var(--color-red-accent);
+}
+
+.btn-outline-danger:hover {
+    background-color: var(--color-red-accent);
+    border-color: var(--color-red-accent);
+    color: #fff;
+}
+
+/* Accent borders and shadows */
+.border-cyan {
+    border-color: var(--color-cyan-accent) !important;
+}
+
+.shadow-cyan {
+    box-shadow: 0 0.75rem 2rem var(--color-cyan-transparent) !important;
+}
+
+/* Form controls */
+.form-control {
+    background-color: var(--color-dark-bg);
+    color: var(--color-text-light);
+    border-color: var(--color-border-dark);
+}
+
+.form-control:focus {
+    background-color: var(--color-dark-bg);
+    color: var(--color-text-light);
+    border-color: var(--color-cyan-accent);
+    box-shadow: 0 0 0 0.2rem var(--color-cyan-transparent);
+}
+
+/* Badge styling */
+.badge {
+    font-weight: 600;
+    padding: 0.35em 0.65em;
+}
+
+.badge-cyan {
+    background-color: var(--color-cyan-accent);
+    color: var(--color-dark-bg);
+}
+
+.badge-red {
+    background-color: var(--color-red-accent);
+    color: #fff;
+}
+
+/* Alert styling */
+.alert-danger {
+    background-color: rgba(215, 30, 40, 0.15);
+    border-color: var(--color-red-accent);
+    color: var(--color-text-light);
+}
+
+/* Log output styling */
+.log-output {
+    background-color: var(--color-log-bg);
+    color: var(--color-log-text);
+    border-color: var(--color-cyan-accent);
+}
+
+/* Notification styling */
+.notification {
+    background-color: var(--color-cyan-subtle);
+    border: 1px solid var(--color-cyan-transparent);
+    border-radius: 0.375rem;
+}
+
+/* Animation */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes glow-cyan {
+    0%, 100% {
+        box-shadow: 0 0.75rem 2rem rgba(100, 100, 100, 0.4);
+    }
+    50% {
+        box-shadow: 0 0.75rem 2rem rgba(100, 100, 100, 0.6);
+    }
+}
